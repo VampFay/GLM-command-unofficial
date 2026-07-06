@@ -7,7 +7,59 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added — Phase 0.5 hello slice
+### Added — Phase 2 protocol lockdown
+
+- **12 JSON fixtures** at `packages/protocol/fixtures/events/` — one per
+  AgentEvent type. Each fixture has a unique `eventId` (`evt_fix_0001` …
+  `evt_fix_0012`), uses the current `PROTOCOL_VERSION`, and has a filename
+  matching its `eventType`.
+- **Protocol fixture tests** (`packages/protocol/tests/fixtures.test.ts`):
+  35 tests covering fixture count, filename/eventType match, eventId
+  uniqueness, per-type payload invariants, and all rejection paths (wrong
+  protocolVersion, missing payload, unknown eventType, malformed timestamp,
+  missing eventId, payload/eventType mismatch).
+- **Rust protocol mirror extended to all 12 event types**
+  (`crates/bridge/src/protocol/mod.rs`): typed payload structs for every
+  variant, `camelCase` JSON serialization matching the TS schema, snake_case
+  enum tags. Removed the old `build_session_started_event` helper.
+- **Rust fixture round-trip tests** (`crates/bridge/tests/protocol.rs`):
+  13 tests that load every JSON fixture from `packages/protocol/fixtures/`,
+  deserialize into `AgentEvent`, re-serialize, deserialize again, and assert
+  envelope invariants. Also verifies camelCase payload field names and that
+  unknown eventTypes fail to deserialize.
+- **Bridge `emit-test-event` supports all 12 event types**: the
+  `--event-type` flag now accepts any of the 12 canonical snake_case tags
+  (or kebab-case equivalents). Each variant has a minimal-but-realistic
+  payload in `build_test_event()`.
+- **API fixture tests** (`services/api/tests/fixtures.test.ts`): 21 tests
+  that ingest every fixture, verify retrieval of all 12 event types in one
+  session, verify mutations are rejected (wrong protocolVersion, missing
+  payload, mutated field type), verify idempotency (including the
+  spec-clarified rule that idempotency is checked BEFORE sequence
+  regression), verify ordering, and verify every event type is broadcast to
+  realtime subscribers.
+- **Flutter parser extended to all 12 event types**
+  (`apps/mobile/lib/protocol/agent_event.dart`): sealed class hierarchy with
+  one variant per event type + `UnknownEvent` fallback. Each variant
+  provides a `displayLabel` for the timeline. The Command screen's
+  `_EventBadge` now color-codes all 12 types.
+- **Phase 2 docs** (`docs/PHASE_2_PROTOCOL_LOCKDOWN.md`): canonical event
+  list, payload summary per type, fixture location, how to run TS + Rust
+  tests, how to emit each event type from the bridge, ingestion semantics
+  (idempotency-before-regression), Flutter displayLabel examples, known
+  limitations.
+- **README phase status** updated: Phase 2 = 🟢 done.
+
+### Confirmed ingestion semantics
+
+- Idempotency is checked BEFORE sequence regression. Re-posting an exact
+  duplicate `(bridgeId, eventId)` returns `200 duplicate` even if the
+  session's high-water mark has advanced past the event's sequence.
+- A DIFFERENT event with an old sequence is rejected as `409
+sequence_regression`.
+- Equal-or-higher sequences are accepted; the high-water mark advances.
+
+### Added — Phase 0.5 hello slice (prior)
 
 - **Protocol validation** (`packages/protocol/src/validation.ts`): zod schemas
   for all 12 AgentEvent variants + `parseAgentEvent()` helper. Extracted

@@ -54,7 +54,7 @@ enum Command {
     Sessions,
     /// Print the Bridge version and protocol version, then exit.
     Version,
-    /// Emit a test agent event to the API (Phase 0.5 hello slice).
+    /// Emit a test agent event to the API. Supports all 12 AgentEvent types.
     EmitTestEvent {
         /// API base URL.
         #[arg(
@@ -72,9 +72,11 @@ enum Command {
         #[arg(long, default_value = "brg_demo")]
         bridge_id: String,
 
-        /// Event type to emit.
+        /// Event type to emit. Accepts snake_case (e.g. `session_started`) —
+        /// the canonical protocol value. Also accepts kebab-case
+        /// (`session-started`) for shell ergonomics.
         #[arg(long, default_value = "session_started")]
-        event_type: EmitEventType,
+        event_type: EmitEventTypeCli,
 
         /// Event sequence number.
         #[arg(long, default_value_t = 1)]
@@ -84,9 +86,38 @@ enum Command {
 
 #[derive(clap::ValueEnum, Clone, Copy, Debug)]
 #[value(rename_all = "snake_case")]
-enum EmitEventType {
+enum EmitEventTypeCli {
     SessionStarted,
+    SessionStatusChanged,
     CurrentActionChanged,
+    PlanUpdated,
+    CommandStarted,
+    CommandCompleted,
+    FileChanged,
+    DecisionRequired,
+    AgentMessage,
+    SessionCompleted,
+    SessionFailed,
+    TestProgress,
+}
+
+impl From<EmitEventTypeCli> for bridge::EmitEventType {
+    fn from(cli: EmitEventTypeCli) -> Self {
+        match cli {
+            EmitEventTypeCli::SessionStarted => Self::SessionStarted,
+            EmitEventTypeCli::SessionStatusChanged => Self::SessionStatusChanged,
+            EmitEventTypeCli::CurrentActionChanged => Self::CurrentActionChanged,
+            EmitEventTypeCli::PlanUpdated => Self::PlanUpdated,
+            EmitEventTypeCli::CommandStarted => Self::CommandStarted,
+            EmitEventTypeCli::CommandCompleted => Self::CommandCompleted,
+            EmitEventTypeCli::FileChanged => Self::FileChanged,
+            EmitEventTypeCli::DecisionRequired => Self::DecisionRequired,
+            EmitEventTypeCli::AgentMessage => Self::AgentMessage,
+            EmitEventTypeCli::SessionCompleted => Self::SessionCompleted,
+            EmitEventTypeCli::SessionFailed => Self::SessionFailed,
+            EmitEventTypeCli::TestProgress => Self::TestProgress,
+        }
+    }
 }
 
 #[tokio::main]
@@ -130,12 +161,7 @@ async fn main() -> Result<()> {
                 api_url,
                 session_id,
                 bridge_id,
-                event_type: match event_type {
-                    EmitEventType::SessionStarted => bridge::EmitEventType::SessionStarted,
-                    EmitEventType::CurrentActionChanged => {
-                        bridge::EmitEventType::CurrentActionChanged
-                    }
-                },
+                event_type: event_type.into(),
                 sequence,
             })
             .await

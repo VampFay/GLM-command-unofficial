@@ -1,0 +1,17 @@
+{
+  "eventId": "evt_fix_0012",
+  "sequence": 12,
+  "sessionId": "ses_fixtures",
+  "bridgeId": "brg_fixtures",
+  "timestamp": "2026-01-15T10:00:55.000Z",
+  "protocolVersion": "0.1.0",
+  "eventType": "test_progress",
+  "payload": {
+    "runner": "cargo",
+    "passed": 320,
+    "failed": 2,
+    "skipped": 4,
+    "total": 326,
+    "current": "verify_merkle_commitment"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "eventId": "evt_fix_0008",
+  "sequence": 8,
+  "sessionId": "ses_fixtures",
+  "bridgeId": "brg_fixtures",
+  "timestamp": "2026-01-15T10:00:45.000Z",
+  "protocolVersion": "0.1.0",
+  "eventType": "decision_required",
+  "payload": {
+    "decisionId": "dec_0001",
+    "kind": "architecture_decision",
+    "priority": "high",
+    "title": "Breaking API change required",
+    "summary": "The auth refactor requires changing validate_token(token) to validate_token(token, context). 17 call sites affected.",
+    "options": [
+      {
+        "id": "A",
+        "label": "Approve API change",
+        "description": "Modify all 17 call sites to pass context.",
+        "recommended": true
+      },
+      {
+        "id": "B",
+        "label": "Preserve current API",
+        "description": "Implement a compatibility layer.",
+        "recommended": false
+      }
+    ],
+    "attachments": [{ "kind": "diff", "id": "diff_0001" }],
+    "deadline": "2026-01-15T11:00:00.000Z"
+  }
+}

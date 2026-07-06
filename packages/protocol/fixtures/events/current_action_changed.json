@@ -1,0 +1,13 @@
+{
+  "eventId": "evt_fix_0003",
+  "sequence": 3,
+  "sessionId": "ses_fixtures",
+  "bridgeId": "brg_fixtures",
+  "timestamp": "2026-01-15T10:00:10.000Z",
+  "protocolVersion": "0.1.0",
+  "eventType": "current_action_changed",
+  "payload": {
+    "action": "Reading src/auth/guard.rs",
+    "detail": "Inspecting token validation logic."
+  }
+}

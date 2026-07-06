@@ -1,0 +1,16 @@
+{
+  "eventId": "evt_fix_0007",
+  "sequence": 7,
+  "sessionId": "ses_fixtures",
+  "bridgeId": "brg_fixtures",
+  "timestamp": "2026-01-15T10:00:40.000Z",
+  "protocolVersion": "0.1.0",
+  "eventType": "file_changed",
+  "payload": {
+    "filePath": "src/auth/guard.rs",
+    "changeKind": "modified",
+    "linesAdded": 47,
+    "linesRemoved": 21,
+    "diffId": "diff_0001"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "eventId": "evt_fix_0009",
+  "sequence": 9,
+  "sessionId": "ses_fixtures",
+  "bridgeId": "brg_fixtures",
+  "timestamp": "2026-01-15T10:00:50.000Z",
+  "protocolVersion": "0.1.0",
+  "eventType": "agent_message",
+  "payload": {
+    "role": "agent",
+    "content": "Refactoring AuthGuard to consolidate validation. Will run regression tests next.",
+    "decisionId": null
+  }
+}

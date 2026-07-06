@@ -1,0 +1,17 @@
+{
+  "eventId": "evt_fix_0004",
+  "sequence": 4,
+  "sessionId": "ses_fixtures",
+  "bridgeId": "brg_fixtures",
+  "timestamp": "2026-01-15T10:00:15.000Z",
+  "protocolVersion": "0.1.0",
+  "eventType": "plan_updated",
+  "payload": {
+    "steps": [
+      { "label": "Inspect repository", "status": "completed" },
+      { "label": "Identify issue", "status": "completed" },
+      { "label": "Apply fix", "status": "active" },
+      { "label": "Run tests", "status": "pending" }
+    ]
+  }
+}

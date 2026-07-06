@@ -12,24 +12,24 @@ Start an agent on your laptop. Leave. From your phone: see what it's doing, resp
 
 ## Status
 
-**Phase 0.5 done** — end-to-end hello slice works (Bridge → API → Mobile). See [`docs/PHASE_0_5_HELLO_SLICE.md`](docs/PHASE_0_5_HELLO_SLICE.md).
+**Phase 2 done** — all 12 AgentEvent types locked down across TS / Rust / Flutter, with shared JSON fixtures. See [`docs/PHASE_2_PROTOCOL_LOCKDOWN.md`](docs/PHASE_2_PROTOCOL_LOCKDOWN.md) and [`docs/PHASE_0_5_HELLO_SLICE.md`](docs/PHASE_0_5_HELLO_SLICE.md).
 
-| Phase | Goal                                                         | Status                         |
-| ----- | ------------------------------------------------------------ | ------------------------------ |
-| 0     | Z.ai capability matrix                                       | 🟡 template                    |
-| 0.5   | "Hello slice" — one event end-to-end (Bridge → API → Mobile) | 🟢 done                        |
-| 1     | Monorepo + tooling + CI                                      | 🟢 scaffolded                  |
-| 2     | Agent Protocol (event schemas)                               | 🟡 2 of 12 event types in Rust |
-| 3     | Rust Bridge (process lifecycle, event emission, reconnect)   | ⬜ stub                        |
-| 4     | Backend ingestion (WebSocket, Postgres, Redis Pub/Sub)       | 🟡 in-memory store + WS; no DB |
-| 5     | Flutter Command screen                                       | 🟡 demo-session only           |
-| 6     | Agent Live View                                              | ⬜                             |
-| 7     | Decision Centre + push                                       | ⬜                             |
-| 8     | GLM-4.6 provider adapter                                     | ⬜                             |
-| 9     | Session history + continuation                               | ⬜                             |
-| 10    | Security audit                                               | ⬜                             |
-| 11    | Performance pass                                             | ⬜                             |
-| 12    | MVP release (Android internal beta)                          | ⬜                             |
+| Phase | Goal                                                         | Status                            |
+| ----- | ------------------------------------------------------------ | --------------------------------- |
+| 0     | Z.ai capability matrix                                       | 🟡 template                       |
+| 0.5   | "Hello slice" — one event end-to-end (Bridge → API → Mobile) | 🟢 done                           |
+| 1     | Monorepo + tooling + CI                                      | 🟢 scaffolded                     |
+| 2     | Agent Protocol (event schemas)                               | 🟢 all 12 types + shared fixtures |
+| 3     | Rust Bridge (process lifecycle, event emission, reconnect)   | ⬜ stub                           |
+| 4     | Backend ingestion (WebSocket, Postgres, Redis Pub/Sub)       | 🟡 in-memory store + WS; no DB    |
+| 5     | Flutter Command screen                                       | 🟡 demo-session only              |
+| 6     | Agent Live View                                              | ⬜                                |
+| 7     | Decision Centre + push                                       | ⬜                                |
+| 8     | GLM-4.6 provider adapter                                     | ⬜                                |
+| 9     | Session history + continuation                               | ⬜                                |
+| 10    | Security audit                                               | ⬜                                |
+| 11    | Performance pass                                             | ⬜                                |
+| 12    | MVP release (Android internal beta)                          | ⬜                                |
 
 ---
 

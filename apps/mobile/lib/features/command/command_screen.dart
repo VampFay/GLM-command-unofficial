@@ -231,14 +231,30 @@ class _EventBadge extends StatelessWidget {
     switch (type) {
       case 'session_started':
         return Colors.blue;
+      case 'session_status_changed':
+        return Colors.lightBlue;
       case 'current_action_changed':
         return Colors.amber;
+      case 'plan_updated':
+        return Colors.cyan;
+      case 'command_started':
+        return Colors.orange;
+      case 'command_completed':
+        return Colors.teal;
+      case 'file_changed':
+        return Colors.indigo;
+      case 'decision_required':
+        return Colors.deepOrange;
+      case 'agent_message':
+        return Colors.grey;
       case 'session_completed':
         return Colors.green;
       case 'session_failed':
         return Colors.red;
+      case 'test_progress':
+        return Colors.purple;
       default:
-        return Colors.grey;
+        return Colors.blueGrey;
     }
   }
 }

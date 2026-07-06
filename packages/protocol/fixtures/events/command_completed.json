@@ -1,0 +1,17 @@
+{
+  "eventId": "evt_fix_0006",
+  "sequence": 6,
+  "sessionId": "ses_fixtures",
+  "bridgeId": "brg_fixtures",
+  "timestamp": "2026-01-15T10:00:35.000Z",
+  "protocolVersion": "0.1.0",
+  "eventType": "command_completed",
+  "payload": {
+    "commandId": "cmd_0001",
+    "exitCode": 0,
+    "signal": null,
+    "durationMs": 15234,
+    "stdoutPreview": "running 428 tests ...\ntest result: ok. 428 passed; 0 failed",
+    "stderrPreview": null
+  }
+}

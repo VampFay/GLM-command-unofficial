@@ -1,0 +1,14 @@
+{
+  "eventId": "evt_fix_0005",
+  "sequence": 5,
+  "sessionId": "ses_fixtures",
+  "bridgeId": "brg_fixtures",
+  "timestamp": "2026-01-15T10:00:20.000Z",
+  "protocolVersion": "0.1.0",
+  "eventType": "command_started",
+  "payload": {
+    "commandId": "cmd_0001",
+    "command": "cargo test --workspace",
+    "cwd": "projects/lazarus"
+  }
+}

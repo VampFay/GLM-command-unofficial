@@ -1,0 +1,20 @@
+{
+  "eventId": "evt_fix_0011",
+  "sequence": 11,
+  "sessionId": "ses_fixtures_fail",
+  "bridgeId": "brg_fixtures",
+  "timestamp": "2026-01-15T10:01:05.000Z",
+  "protocolVersion": "0.1.0",
+  "eventType": "session_failed",
+  "payload": {
+    "error": {
+      "code": "E_KERNEL_COMPAT",
+      "message": "Agent encountered a kernel compatibility issue.",
+      "detail": "eBPF loader requires kernel >= 5.10; host is 5.4."
+    },
+    "partial": {
+      "filesModified": 2,
+      "commandsExecuted": 14
+    }
+  }
+}
