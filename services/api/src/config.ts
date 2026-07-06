@@ -35,8 +35,31 @@ export const config = {
   host: optional('API_HOST', '0.0.0.0')!,
   logLevel: optional('API_LOG_LEVEL', 'info')!,
 
-  databaseUrl: required('DATABASE_URL', 'postgres://glm:glm@localhost:5432/glm_command'),
-  redisUrl: required('REDIS_URL', 'redis://localhost:6379'),
+  /**
+   * Event store implementation.
+   *   - 'memory': default, in-memory, lost on restart. For tests + quick dev.
+   *   - 'postgres': durable, requires DATABASE_URL. For real usage.
+   *
+   * In production, postgres is strongly recommended. If memory is selected
+   * in production, the API logs a warning but still starts.
+   */
+  eventStore: optional('EVENT_STORE', 'memory') as 'memory' | 'postgres',
+
+  /**
+   * Postgres connection URL. Required when EVENT_STORE=postgres.
+   * Must start with 'postgres://' or 'postgresql://'.
+   */
+  databaseUrl: (() => {
+    const url = optional('DATABASE_URL');
+    if (url && !url.startsWith('postgres')) {
+      // Ignore non-postgres URLs (e.g. a container might set DATABASE_URL
+      // to a SQLite path for a different service). Only surface this as
+      // an error when EVENT_STORE=postgres.
+      return undefined;
+    }
+    return url;
+  })(),
+  redisUrl: optional('REDIS_URL'),
 
   jwtSecret: required('JWT_SECRET', 'dev-only-change-me-min-32-chars-please'),
   jwtAccessTtl: optional('JWT_ACCESS_TTL', '15m')!,

@@ -7,13 +7,13 @@
  */
 
 import type { FastifyPluginAsync } from 'fastify';
-import { eventStore } from '../store/event-store.js';
+import { eventStore } from '../store/index.js';
 import { deriveAllSessionSummaries, deriveSessionSummary } from '../store/session-summary.js';
 
 export const sessionRoutes: FastifyPluginAsync = async (app) => {
   // List all sessions, sorted by updatedAt descending.
   app.get('/', async (_req, reply) => {
-    const summaries = deriveAllSessionSummaries(eventStore.listAllSessions());
+    const summaries = deriveAllSessionSummaries(await eventStore.listAllSessions());
     return reply.code(200).send({
       count: summaries.length,
       sessions: summaries,
@@ -29,7 +29,7 @@ export const sessionRoutes: FastifyPluginAsync = async (app) => {
         message: 'sessionId must be a non-empty string',
       });
     }
-    const events = eventStore.listBySession(sessionId);
+    const events = await eventStore.listBySession(sessionId);
     const summary = deriveSessionSummary(events);
     if (!summary) {
       return reply.code(404).send({
@@ -49,7 +49,7 @@ export const sessionRoutes: FastifyPluginAsync = async (app) => {
         message: 'sessionId must be a non-empty string',
       });
     }
-    const events = eventStore.listBySession(sessionId);
+    const events = await eventStore.listBySession(sessionId);
     return reply.code(200).send({
       sessionId,
       count: events.length,

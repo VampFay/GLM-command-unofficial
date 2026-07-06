@@ -9,7 +9,7 @@
 
 import type { FastifyPluginAsync } from 'fastify';
 import { parseAgentEvent, PROTOCOL_VERSION, type AgentEvent } from '@glm-command/protocol';
-import { eventStore } from '../store/event-store.js';
+import { eventStore } from '../store/index.js';
 
 export const bridgeRoutes: FastifyPluginAsync = async (app) => {
   app.post('/events', async (req, reply) => {
@@ -29,7 +29,7 @@ export const bridgeRoutes: FastifyPluginAsync = async (app) => {
       });
     }
 
-    const result = eventStore.ingest(event);
+    const result = await eventStore.ingest(event);
 
     if (result.rejected === 'sequence_regression') {
       return reply.code(409).send({

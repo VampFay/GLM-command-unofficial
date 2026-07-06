@@ -7,7 +7,53 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added — Phase 5 real mobile command centre
+### Added — Phase 4 durable backend
+
+- **PostgresEventStore** (`services/api/src/store/postgres-event-store.ts`):
+  durable event log backed by PostgreSQL via Drizzle ORM. SERIALIZABLE
+  transactions for atomic high-water check + insert. Idempotency via
+  `UNIQUE (bridge_id, event_id)`. Survives API restarts.
+- **EventStore interface is now async** — `ingest()`, `listBySession()`,
+  etc. return Promises. Both `InMemoryEventStore` and `PostgresEventStore`
+  conform. Routes and WS handlers updated to `await` all store calls.
+- **Store factory** (`services/api/src/store/index.ts`): selects
+  InMemoryEventStore (default) or PostgresEventStore based on
+  `EVENT_STORE` env var. Fails fast if `postgres` is requested without
+  a valid `DATABASE_URL` — no silent fallback to memory.
+- **Drizzle schema** (`services/api/src/db/schema/agent-events.ts`):
+  `agent_events` table with BIGSERIAL id, event envelope columns, JSONB
+  payload, denormalised provider/model, created_at. Unique index on
+  (bridge_id, event_id) for idempotency. Indexes on session_id, bridge_id,
+  event_type, timestamp, created_at, (session_id, timestamp).
+- **SQL migration** (`services/api/src/db/migrations/0001_agent_events.sql`):
+  raw SQL with `CREATE TABLE IF NOT EXISTS` + `CREATE INDEX IF NOT EXISTS`.
+  Idempotent.
+- **Standalone migration runner** (`services/api/src/db/run-migrations.ts`):
+  tracks applied migrations in a `__migrations` table. Run via
+  `pnpm --filter @glm-command/api db:migrate:sql`. Migrations also run
+  automatically on API startup in postgres mode.
+- **Docker Compose** (`docker-compose.yml`): Postgres 17 + optional Redis
+  for local dev. `docker compose up -d postgres` to start.
+- **Postgres integration tests** (`services/api/tests/postgres-integration.test.ts`):
+  8 tests gated by `RUN_POSTGRES_TESTS=1`. Cover ingest, idempotency,
+  sequence regression, ordering, summary derivation, persistence across
+  store restart, listAllSessions. Skip gracefully when Postgres is not
+  available.
+- **EVENT_STORE env var**: `memory` (default) or `postgres`. DOCUMENT_URL
+  validated to be a Postgres URL (starts with `postgres://`).
+- **Phase 4 docs** (`docs/PHASE_4_DURABLE_BACKEND.md`): architecture,
+  schema, env vars, setup, migration commands, smoke tests, rollback
+  notes, known limitations.
+
+### API behavior changes
+
+- All EventStore methods are now async. Existing tests updated to `await`.
+- API startup runs migrations automatically when `EVENT_STORE=postgres`.
+- API shutdown closes the DB pool gracefully.
+- No silent fallback: if `EVENT_STORE=postgres` but `DATABASE_URL` is
+  missing/invalid/unreachable, the API fails fast with a clear error.
+
+### Added — Phase 5 real mobile command centre (prior)
 
 - **`GET /v1/sessions`** — list derived session summaries, sorted by
   `updatedAt` descending. Returns `{ count, sessions: SessionSummary[] }`.

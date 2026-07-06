@@ -14,7 +14,7 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { WebSocket } from '@fastify/websocket';
 import type { AgentEvent } from '@glm-command/protocol';
-import { eventStore } from '../store/event-store.js';
+import { eventStore } from '../store/index.js';
 
 interface SessionStreamParams {
   sessionId: string;
@@ -35,7 +35,7 @@ export const registerRealtimeHandlers: FastifyPluginAsync = async (app) => {
       });
 
       // 2. Replay current history (so reconnects don't lose state).
-      const history = eventStore.listBySession(sessionId);
+      const history = await eventStore.listBySession(sessionId);
       if (history.length > 0) {
         send(socket, {
           type: 'history',

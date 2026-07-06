@@ -1,5 +1,5 @@
 /**
- * Drizzle schema — Phase 4. STUB.
+ * Drizzle schema entry point. Re-exports all table definitions.
  */
 
-export const placeholder = true;
+export * from './agent-events.js';

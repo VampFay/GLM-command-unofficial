@@ -1,16 +1,19 @@
 /**
- * In-memory event store.
+ * EventStore — the durable event log interface.
  *
- * Phase 0.5: keeps events in a Map keyed by `(bridgeId, eventId)`. The
- * interface is shaped so PostgreSQL can replace it without touching the
- * route layer.
+ * Phase 4: the interface is async to accommodate Postgres-backed storage.
+ * The API routes depend on this interface, not on a specific implementation.
  *
- * Concurrency model: a single Node.js event loop services all requests, so
- * synchronous Map operations are safe. The store is also an EventEmitter so
- * the realtime layer can subscribe to `event` notifications without polling.
+ * Two implementations:
+ *   - InMemoryEventStore: default, for tests and quick local dev. Loses
+ *     state on restart.
+ *   - PostgresEventStore: durable. Survives restarts. Selected via
+ *     `EVENT_STORE=postgres` + a valid `DATABASE_URL`.
  *
- * Phase 4 will swap this for a Postgres-backed implementation with the same
- * interface (see ADR-0003).
+ * Both implementations extend EventEmitter so the realtime layer can
+ * subscribe to `event` notifications for in-process fan-out. Multi-instance
+ * deployments would need Redis Pub/Sub (not implemented in Phase 4 —
+ * see docs/PHASE_4_DURABLE_BACKEND.md).
  */
 
 import { EventEmitter } from 'node:events';
@@ -26,35 +29,37 @@ export interface IngestResult {
   event: AgentEvent;
 }
 
-export interface EventStore {
-  ingest(event: AgentEvent): IngestResult;
-  listBySession(sessionId: string): AgentEvent[];
-  getByEventId(bridgeId: string, eventId: string): AgentEvent | undefined;
-  clear(): void;
-  size(): number;
-  listSessionIds(): string[];
-  listAllSessions(): Map<string, AgentEvent[]>;
+export interface EventStore extends EventEmitter {
+  ingest(event: AgentEvent): Promise<IngestResult>;
+  listBySession(sessionId: string): Promise<AgentEvent[]>;
+  getByEventId(bridgeId: string, eventId: string): Promise<AgentEvent | undefined>;
+  clear(): Promise<void>;
+  size(): Promise<number>;
+  listSessionIds(): Promise<string[]>;
+  listAllSessions(): Promise<Map<string, AgentEvent[]>>;
+  /** Human-readable kind for logging. */
+  readonly kind: 'memory' | 'postgres';
 }
 
+// ─── InMemoryEventStore ──────────────────────────────────────
+
 export class InMemoryEventStore extends EventEmitter implements EventStore {
+  readonly kind = 'memory' as const;
+
   private readonly eventsByBridgeAndEventId = new Map<string, AgentEvent>();
   private readonly eventsBySession = new Map<string, AgentEvent[]>();
-  /** Per-session high-water mark for sequence. Used to reject regression. */
   private readonly sessionHighWater = new Map<string, number>();
 
   private key(bridgeId: string, eventId: string): string {
     return `${bridgeId}::${eventId}`;
   }
 
-  ingest(event: AgentEvent): IngestResult {
+  async ingest(event: AgentEvent): Promise<IngestResult> {
     const existing = this.eventsByBridgeAndEventId.get(this.key(event.bridgeId, event.eventId));
     if (existing) {
       return { created: false, duplicate: true, event: existing };
     }
 
-    // Sequence regression check: reject events whose sequence is below the
-    // session's high-water mark. (Equal-or-higher is accepted; future phases
-    // may tighten this to strictly-greater.)
     const highWater = this.sessionHighWater.get(event.sessionId) ?? 0;
     if (event.sequence < highWater) {
       return {
@@ -65,54 +70,42 @@ export class InMemoryEventStore extends EventEmitter implements EventStore {
       };
     }
 
-    // Store.
     this.eventsByBridgeAndEventId.set(this.key(event.bridgeId, event.eventId), event);
     const list = this.eventsBySession.get(event.sessionId) ?? [];
     list.push(event);
     this.eventsBySession.set(event.sessionId, list);
     this.sessionHighWater.set(event.sessionId, event.sequence);
 
-    // Notify subscribers (realtime layer).
     this.emit('event', event);
 
     return { created: true, duplicate: false, event };
   }
 
-  listBySession(sessionId: string): AgentEvent[] {
+  async listBySession(sessionId: string): Promise<AgentEvent[]> {
     const list = this.eventsBySession.get(sessionId);
     if (!list) return [];
-    // Return a sorted copy — never expose the internal array.
     return [...list].sort((a, b) => a.sequence - b.sequence);
   }
 
-  getByEventId(bridgeId: string, eventId: string): AgentEvent | undefined {
+  async getByEventId(bridgeId: string, eventId: string): Promise<AgentEvent | undefined> {
     return this.eventsByBridgeAndEventId.get(this.key(bridgeId, eventId));
   }
 
-  clear(): void {
+  async clear(): Promise<void> {
     this.eventsByBridgeAndEventId.clear();
     this.eventsBySession.clear();
     this.sessionHighWater.clear();
   }
 
-  size(): number {
+  async size(): Promise<number> {
     return this.eventsByBridgeAndEventId.size;
   }
 
-  /**
-   * Returns all session IDs that have at least one event. Used by the
-   * SessionSummary derivation layer.
-   */
-  listSessionIds(): string[] {
+  async listSessionIds(): Promise<string[]> {
     return [...this.eventsBySession.keys()];
   }
 
-  /**
-   * Returns the events for a session, ordered by sequence ascending.
-   * (Same as listBySession — kept as an alias for clarity at call sites
-   * that want to express "give me everything for the summary".)
-   */
-  listAllSessions(): Map<string, AgentEvent[]> {
+  async listAllSessions(): Promise<Map<string, AgentEvent[]>> {
     const out = new Map<string, AgentEvent[]>();
     for (const [sessionId, events] of this.eventsBySession) {
       out.set(
@@ -124,5 +117,9 @@ export class InMemoryEventStore extends EventEmitter implements EventStore {
   }
 }
 
-/** Singleton store used by the route handlers. */
-export const eventStore = new InMemoryEventStore();
+// ─── Singleton (default: in-memory) ──────────────────────────
+//
+// The actual store instance is created in `store/index.ts` based on the
+// EVENT_STORE env var. Routes import `eventStore` from there.
+
+export type { AgentEvent };

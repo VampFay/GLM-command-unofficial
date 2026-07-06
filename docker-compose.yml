@@ -1,0 +1,38 @@
+# GLM Command — local dev Docker Compose.
+#
+# Start:   docker compose up -d
+# Stop:    docker compose down
+# Reset:   docker compose down -v  (deletes data)
+#
+# Postgres is on port 5432. Redis is optional (Phase 4 does not require it
+# for realtime fan-out — in-process EventEmitter is used). Redis is included
+# here for future phases.
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: glm_command
+      POSTGRES_PASSWORD: glm_command
+      POSTGRES_DB: glm_command
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U glm_command']
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - '6379:6379'
+    profiles: ['redis'] # Only starts with --profile redis
+    volumes:
+      - redisdata:/data
+
+volumes:
+  pgdata:
+  redisdata:

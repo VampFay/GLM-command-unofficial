@@ -12,9 +12,11 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:integration": "RUN_POSTGRES_TESTS=1 vitest run --config vitest.integration.config.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
+    "db:migrate:sql": "tsx src/db/run-migrations.ts",
     "clean": "rm -rf dist .turbo"
   },
   "dependencies": {

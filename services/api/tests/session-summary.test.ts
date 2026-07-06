@@ -7,7 +7,7 @@
 
 import { describe, it, expect, beforeEach } from 'vitest';
 import { PROTOCOL_VERSION, type AgentEvent } from '@glm-command/protocol';
-import { eventStore } from '../src/store/event-store.js';
+import { eventStore } from '../src/store/index.js';
 import { deriveAllSessionSummaries, deriveSessionSummary } from '../src/store/session-summary.js';
 
 const base = {
@@ -119,8 +119,8 @@ function statusChanged(seq: number, from: string, to: string): AgentEvent {
   };
 }
 
-beforeEach(() => {
-  eventStore.clear();
+beforeEach(async () => {
+  await eventStore.clear();
 });
 
 describe('deriveSessionSummary', () => {
@@ -265,14 +265,14 @@ describe('deriveAllSessionSummaries', () => {
 });
 
 describe('GET /v1/sessions — integration via eventStore', () => {
-  it('derives summaries from the real event store after ingestion', () => {
-    eventStore.ingest(
+  it('derives summaries from the real event store after ingestion', async () => {
+    await eventStore.ingest(
       sessionStarted({ sessionId: 'ses_A', eventId: 'evt_A' } as Partial<AgentEvent>),
     );
-    eventStore.ingest(
+    await eventStore.ingest(
       sessionStarted({ sessionId: 'ses_B', eventId: 'evt_B' } as Partial<AgentEvent>),
     );
-    const summaries = deriveAllSessionSummaries(eventStore.listAllSessions());
+    const summaries = deriveAllSessionSummaries(await eventStore.listAllSessions());
     expect(summaries).toHaveLength(2);
     const ids = summaries.map((s) => s.sessionId).sort();
     expect(ids).toEqual(['ses_A', 'ses_B']);

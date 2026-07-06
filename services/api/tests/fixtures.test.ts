@@ -17,7 +17,7 @@ import type { AgentEvent } from '@glm-command/protocol';
 import { bridgeRoutes } from '../src/routes/bridge.js';
 import { sessionRoutes } from '../src/routes/sessions.js';
 import { registerRealtimeHandlers } from '../src/ws/realtime.js';
-import { eventStore } from '../src/store/event-store.js';
+import { eventStore } from '../src/store/index.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const FIXTURES_DIR = join(
@@ -53,8 +53,8 @@ async function buildApp(): Promise<FastifyInstance> {
 
 const fixtures = loadFixtures();
 
-beforeEach(() => {
-  eventStore.clear();
+beforeEach(async () => {
+  await eventStore.clear();
 });
 
 describe('POST /v1/bridge/events — every fixture accepted', () => {

@@ -13,7 +13,7 @@ import { PROTOCOL_VERSION, type AgentEvent } from '@glm-command/protocol';
 import { bridgeRoutes } from '../src/routes/bridge.js';
 import { sessionRoutes } from '../src/routes/sessions.js';
 import { registerRealtimeHandlers } from '../src/ws/realtime.js';
-import { eventStore } from '../src/store/event-store.js';
+import { eventStore } from '../src/store/index.js';
 
 async function buildApp(): Promise<FastifyInstance> {
   const app = Fastify();
@@ -121,8 +121,8 @@ function cmdCompleted(
   };
 }
 
-beforeEach(() => {
-  eventStore.clear();
+beforeEach(async () => {
+  await eventStore.clear();
 });
 
 describe('GET /v1/sessions', () => {
