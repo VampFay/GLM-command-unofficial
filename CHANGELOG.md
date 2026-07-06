@@ -7,7 +7,61 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added — Phase 2 protocol lockdown
+### Added — Phase 3 real Bridge daemon
+
+- **`glm-bridge run`** — supervises a local command: spawns the child
+  process, captures stdout/stderr line-by-line, emits lifecycle events
+  (session_started → session_status_changed → current_action_changed →
+  command_started → agent_message per output line → command_completed →
+  session_completed or session_failed). Events are sent to the API via
+  HTTP POST with bounded retry.
+- **`glm-bridge daemon`** — simple long-running placeholder. Prints
+  bridge identity + API target, waits for Ctrl+C. Full device registration
+  lands in a later phase.
+- **`glm-bridge flush-buffer`** — sends all buffered events to the API.
+  Reports total/sent/dropped/remaining counts. Stops on first transient
+  failure to preserve event ordering.
+- **SessionEventBuilder** (`crates/bridge/src/bridge/session.rs`) — owns
+  sequence numbers + eventIds for one session. `build(kind)` increments
+  the sequence exactly once per event. 4 unit tests.
+- **HttpEventSender** (`crates/bridge/src/bridge/sender.rs`) — POSTs
+  events to `/v1/bridge/events` with bounded retry (3 attempts, 250ms →
+  500ms → 1s exponential backoff). Returns `Accepted`, `Buffered`
+  (transient failure — caller should buffer), or `Dropped` (409/400 —
+  stale/malformed, no retry). 5 unit tests.
+- **JsonlBuffer** (`crates/bridge/src/bridge/buffer.rs`) — append-only
+  JSONL file at `.glm-command/bridge-buffer.jsonl`. Survives process
+  restart. Malformed lines are skipped with a warning, not fatal.
+  `flush_to_sender()` replays events in order, stops on first transient
+  failure, drops stale events (409). 7 unit tests.
+- **Supervisor** (`crates/bridge/src/bridge/supervisor.rs`) — spawns
+  child process, reads stdout/stderr concurrently, emits events live,
+  waits for exit, emits final lifecycle events. BoundedBuffer keeps the
+  tail of output for the preview field. 5 unit tests.
+- **Daemon** (`crates/bridge/src/bridge/daemon.rs`) — placeholder daemon
+  that prints bridge identity and waits for Ctrl+C.
+- **Phase 3 docs** (`docs/PHASE_3_BRIDGE_DAEMON.md`) — command reference,
+  event mapping table, buffer behavior, architecture diagram, smoke test
+  steps (success/fail/buffer), security boundaries, known limitations.
+
+### Event mapping (no protocol changes)
+
+Phase 3 uses the existing 12 event types from Phase 2. No new fields:
+
+- stdout lines → `agent_message` with `role: "agent"`, `content: "<line>"`
+- stderr lines → `agent_message` with `role: "agent"`, `content: "[stderr] <line>"`
+- exit 0 → `session_completed` with `summary: "Command completed successfully"`
+- exit ≠ 0 → `session_failed` with `error.code: "E_COMMAND_NONZERO"`
+
+### Security boundaries (documented)
+
+- The Bridge only runs commands typed locally by the user.
+- Mobile cannot execute arbitrary shell commands.
+- API cannot execute arbitrary shell commands.
+- Remote command execution is intentionally out of scope.
+- Future approval actions map to typed protocol operations, not raw shell.
+
+### Added — Phase 2 protocol lockdown (prior)
 
 - **12 JSON fixtures** at `packages/protocol/fixtures/events/` — one per
   AgentEvent type. Each fixture has a unique `eventId` (`evt_fix_0001` …

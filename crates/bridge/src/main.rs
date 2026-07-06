@@ -1,9 +1,13 @@
-//! GLM Command Bridge — local daemon + test event emitter.
+//! GLM Command Bridge — CLI entry point.
 //!
-//! Phase 0.5 adds the `emit-test-event` subcommand used by the hello slice.
-//! The real daemon (Phase 3+) will run as a long-lived supervisor.
-//!
-//! See docs/ARCHITECTURE.md, docs/PHASE_0_5_HELLO_SLICE.md, ADR-0004.
+//! Commands:
+//!   daemon         — start the long-running daemon (Phase 3 placeholder).
+//!   run            — supervise a local command, emit lifecycle events.
+//!   flush-buffer   — send buffered events to the API.
+//!   emit-test-event — emit a single test event (all 12 types).
+//!   version        — print version + protocol version.
+//!   status         — print bridge status.
+//!   sessions       — list active sessions.
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};
@@ -33,30 +37,8 @@ struct Cli {
 
 #[derive(Subcommand, Debug)]
 enum Command {
-    /// Start the Bridge daemon (Phase 3 stub).
-    Start {
-        #[arg(
-            long,
-            env = "GLM_BRIDGE_API_BASE_URL",
-            default_value = "http://localhost:3000"
-        )]
-        api_base_url: url::Url,
-
-        #[arg(long, env = "GLM_BRIDGE_DEVICE_NAME", default_value = "dev-machine")]
-        device_name: String,
-
-        #[arg(long, env = "GLM_BRIDGE_TOKEN")]
-        token: Option<String>,
-    },
-    /// Show bridge status (Phase 3 stub).
-    Status,
-    /// List registered agent sessions (Phase 3 stub).
-    Sessions,
-    /// Print the Bridge version and protocol version, then exit.
-    Version,
-    /// Emit a test agent event to the API. Supports all 12 AgentEvent types.
-    EmitTestEvent {
-        /// API base URL.
+    /// Start the long-running Bridge daemon (Phase 3 placeholder).
+    Daemon {
         #[arg(
             long,
             env = "GLM_BRIDGE_API_BASE_URL",
@@ -64,24 +46,81 @@ enum Command {
         )]
         api_url: url::Url,
 
-        /// Session ID the test event belongs to.
+        #[arg(long, env = "GLM_BRIDGE_ID", default_value = "local-dev")]
+        bridge_id: String,
+    },
+
+    /// Supervise a local command: spawn it, capture stdout/stderr, emit
+    /// lifecycle events to the API.
+    ///
+    /// Everything after `--` is the command to run.
+    ///
+    /// Example:
+    ///   glm-bridge run --api-url http://localhost:3000 --bridge-id local-dev \
+    ///     --session-id demo -- npm test
+    Run {
+        #[arg(
+            long,
+            env = "GLM_BRIDGE_API_BASE_URL",
+            default_value = "http://localhost:3000"
+        )]
+        api_url: url::Url,
+
+        #[arg(long, env = "GLM_BRIDGE_ID", default_value = "local-dev")]
+        bridge_id: String,
+
+        #[arg(long)]
+        session_id: String,
+
+        /// The command to supervise (everything after `--`).
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true, num_args = 1..)]
+        command: Vec<String>,
+    },
+
+    /// Send all buffered events to the API. Use after `run` was executed
+    /// while the API was offline.
+    FlushBuffer {
+        #[arg(
+            long,
+            env = "GLM_BRIDGE_API_BASE_URL",
+            default_value = "http://localhost:3000"
+        )]
+        api_url: url::Url,
+
+        #[arg(long, env = "GLM_BRIDGE_ID", default_value = "local-dev")]
+        bridge_id: String,
+    },
+
+    /// Emit a single test event to the API. Supports all 12 AgentEvent types.
+    EmitTestEvent {
+        #[arg(
+            long,
+            env = "GLM_BRIDGE_API_BASE_URL",
+            default_value = "http://localhost:3000"
+        )]
+        api_url: url::Url,
+
         #[arg(long, default_value = "demo-session")]
         session_id: String,
 
-        /// Bridge ID to claim on the emitted event.
         #[arg(long, default_value = "brg_demo")]
         bridge_id: String,
 
-        /// Event type to emit. Accepts snake_case (e.g. `session_started`) —
-        /// the canonical protocol value. Also accepts kebab-case
-        /// (`session-started`) for shell ergonomics.
         #[arg(long, default_value = "session_started")]
         event_type: EmitEventTypeCli,
 
-        /// Event sequence number.
         #[arg(long, default_value_t = 1)]
         sequence: u64,
     },
+
+    /// Show bridge status.
+    Status,
+
+    /// List active sessions on this Bridge.
+    Sessions,
+
+    /// Print the Bridge version and protocol version, then exit.
+    Version,
 }
 
 #[derive(clap::ValueEnum, Clone, Copy, Debug)]
@@ -127,27 +166,39 @@ async fn main() -> Result<()> {
     bridge::init_tracing(if cli.verbose { "debug" } else { "info" });
 
     match cli.command {
-        Command::Start {
-            api_base_url,
-            device_name,
-            token,
+        Command::Daemon { api_url, bridge_id } => {
+            bridge::daemon::run_daemon(bridge::daemon::DaemonArgs { api_url, bridge_id }).await
+        }
+        Command::Run {
+            api_url,
+            bridge_id,
+            session_id,
+            command,
         } => {
-            bridge::run(bridge::StartArgs {
-                api_base_url,
-                device_name,
-                token,
-                dev_mode: cli.dev,
+            bridge::supervisor::run_command(bridge::supervisor::RunArgs {
+                api_url,
+                bridge_id,
+                session_id,
+                command,
             })
             .await
         }
-        Command::Status => bridge::print_status(),
-        Command::Sessions => bridge::print_sessions(),
-        Command::Version => {
-            println!("glm-bridge {}", env!("CARGO_PKG_VERSION"));
+        Command::FlushBuffer { api_url, bridge_id } => {
+            let sender = bridge::HttpEventSender::new(api_url);
+            let buffer = bridge::buffer::JsonlBuffer::default_path();
+            println!("Flushing buffered events for bridge_id={bridge_id}…");
+            let stats = buffer.flush_to_sender(&sender).await?;
             println!(
-                "protocol {}",
-                glm_command_bridge::protocol::PROTOCOL_VERSION
+                "  total: {}, sent: {}, dropped: {}, remaining: {}",
+                stats.total, stats.sent, stats.dropped, stats.remaining
             );
+            if stats.remaining > 0 {
+                println!("Some events could not be sent. They remain in the buffer.");
+            } else if stats.total > 0 {
+                println!("All buffered events sent successfully.");
+            } else {
+                println!("Buffer is empty.");
+            }
             Ok(())
         }
         Command::EmitTestEvent {
@@ -165,6 +216,16 @@ async fn main() -> Result<()> {
                 sequence,
             })
             .await
+        }
+        Command::Status => bridge::print_status(),
+        Command::Sessions => bridge::print_sessions(),
+        Command::Version => {
+            println!("glm-bridge {}", env!("CARGO_PKG_VERSION"));
+            println!(
+                "protocol {}",
+                glm_command_bridge::protocol::PROTOCOL_VERSION
+            );
+            Ok(())
         }
     }
 }

@@ -70,3 +70,6 @@ pids/
 .tmp/
 tmp/
 *.local
+
+# Bridge local buffer
+.glm-command/

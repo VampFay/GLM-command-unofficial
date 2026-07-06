@@ -12,7 +12,7 @@ Start an agent on your laptop. Leave. From your phone: see what it's doing, resp
 
 ## Status
 
-**Phase 2 done** — all 12 AgentEvent types locked down across TS / Rust / Flutter, with shared JSON fixtures. See [`docs/PHASE_2_PROTOCOL_LOCKDOWN.md`](docs/PHASE_2_PROTOCOL_LOCKDOWN.md) and [`docs/PHASE_0_5_HELLO_SLICE.md`](docs/PHASE_0_5_HELLO_SLICE.md).
+**Phase 3 done** — real Bridge daemon: `run` supervises local commands, captures lifecycle events, buffers when API is offline, replays on `flush-buffer`. See [`docs/PHASE_3_BRIDGE_DAEMON.md`](docs/PHASE_3_BRIDGE_DAEMON.md), [`docs/PHASE_2_PROTOCOL_LOCKDOWN.md`](docs/PHASE_2_PROTOCOL_LOCKDOWN.md), [`docs/PHASE_0_5_HELLO_SLICE.md`](docs/PHASE_0_5_HELLO_SLICE.md).
 
 | Phase | Goal                                                         | Status                            |
 | ----- | ------------------------------------------------------------ | --------------------------------- |
@@ -20,7 +20,7 @@ Start an agent on your laptop. Leave. From your phone: see what it's doing, resp
 | 0.5   | "Hello slice" — one event end-to-end (Bridge → API → Mobile) | 🟢 done                           |
 | 1     | Monorepo + tooling + CI                                      | 🟢 scaffolded                     |
 | 2     | Agent Protocol (event schemas)                               | 🟢 all 12 types + shared fixtures |
-| 3     | Rust Bridge (process lifecycle, event emission, reconnect)   | ⬜ stub                           |
+| 3     | Rust Bridge (process lifecycle, event emission, reconnect)   | 🟢 run + daemon + flush-buffer    |
 | 4     | Backend ingestion (WebSocket, Postgres, Redis Pub/Sub)       | 🟡 in-memory store + WS; no DB    |
 | 5     | Flutter Command screen                                       | 🟡 demo-session only              |
 | 6     | Agent Live View                                              | ⬜                                |
