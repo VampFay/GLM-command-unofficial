@@ -32,6 +32,8 @@ export interface EventStore {
   getByEventId(bridgeId: string, eventId: string): AgentEvent | undefined;
   clear(): void;
   size(): number;
+  listSessionIds(): string[];
+  listAllSessions(): Map<string, AgentEvent[]>;
 }
 
 export class InMemoryEventStore extends EventEmitter implements EventStore {
@@ -95,6 +97,30 @@ export class InMemoryEventStore extends EventEmitter implements EventStore {
 
   size(): number {
     return this.eventsByBridgeAndEventId.size;
+  }
+
+  /**
+   * Returns all session IDs that have at least one event. Used by the
+   * SessionSummary derivation layer.
+   */
+  listSessionIds(): string[] {
+    return [...this.eventsBySession.keys()];
+  }
+
+  /**
+   * Returns the events for a session, ordered by sequence ascending.
+   * (Same as listBySession — kept as an alias for clarity at call sites
+   * that want to express "give me everything for the summary".)
+   */
+  listAllSessions(): Map<string, AgentEvent[]> {
+    const out = new Map<string, AgentEvent[]>();
+    for (const [sessionId, events] of this.eventsBySession) {
+      out.set(
+        sessionId,
+        [...events].sort((a, b) => a.sequence - b.sequence),
+      );
+    }
+    return out;
   }
 }
 

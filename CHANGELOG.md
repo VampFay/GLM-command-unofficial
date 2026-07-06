@@ -7,7 +7,58 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added — Phase 3 real Bridge daemon
+### Added — Phase 5 real mobile command centre
+
+- **`GET /v1/sessions`** — list derived session summaries, sorted by
+  `updatedAt` descending. Returns `{ count, sessions: SessionSummary[] }`.
+- **`GET /v1/sessions/:sessionId`** — derived summary for one session.
+  Returns 404 for unknown sessions.
+- **SessionSummary derivation** (`services/api/src/store/session-summary.ts`):
+  derives status, provider, model, startedAt, updatedAt, completedAt,
+  latestEventType, latestEventTimestamp, eventCount, currentAction,
+  command, exitCode, failureReason from the event log. No duplicate
+  state — the event log remains the source of truth.
+- **EventStore extensions**: `listSessionIds()` and `listAllSessions()`
+  expose sessions for derivation.
+- **Mobile ApiClient** (`apps/mobile/lib/core/network/api_client.dart`):
+  typed REST client with `listSessions()`, `getSession()`,
+  `getSessionEvents()`. Includes `SessionSummary` model mirroring the
+  API shape.
+- **Mobile SessionEventStream** (`apps/mobile/lib/core/realtime/event_stream.dart`):
+  REST backfill on connect, WebSocket for live updates, automatic
+  reconnect every 3 seconds, dedup by `eventId`, emits sorted event
+  list. Exposes `state` stream (connecting/connected/reconnecting).
+- **Mobile CommandScreen** (`features/command/command_screen.dart`):
+  real session list with loading/empty/error/loaded states, status-
+  colored cards, auto-refresh every 3s, tap to open detail.
+- **Mobile SessionDetailScreen** (`features/sessions/session_detail_screen.dart`):
+  summary header (status, command, exitCode, failureReason, bridge,
+  model), live event timeline (newest first), connection-state badge,
+  stderr events in red monospace, completed/failed events tinted.
+- **API tests** for session summary derivation (13 tests) + endpoint
+  integration (7 tests). 57 API tests total.
+- **Phase 5 docs** (`docs/PHASE_5_MOBILE_COMMAND_CENTRE.md`): endpoint
+  reference, session summary field derivation table, mobile screen
+  descriptions, run instructions, Android emulator note, smoke tests,
+  known limitations.
+
+### Session summary fields
+
+| Field                                     | Derivation                                           |
+| ----------------------------------------- | ---------------------------------------------------- |
+| `status`                                  | `completed` / `failed` / `running` / `pending`       |
+| `provider`, `model`                       | from `session_started`                               |
+| `startedAt`                               | timestamp of `session_started`                       |
+| `updatedAt`                               | timestamp of latest event                            |
+| `completedAt`                             | timestamp of `session_completed` or `session_failed` |
+| `latestEventType`, `latestEventTimestamp` | from the last event                                  |
+| `eventCount`                              | number of events                                     |
+| `currentAction`                           | from latest `current_action_changed`                 |
+| `command`                                 | from latest `command_started`                        |
+| `exitCode`                                | from latest `command_completed`                      |
+| `failureReason`                           | from `session_failed.payload.error.message`          |
+
+### Added — Phase 3 real Bridge daemon (prior)
 
 - **`glm-bridge run`** — supervises a local command: spawns the child
   process, captures stdout/stderr line-by-line, emits lifecycle events

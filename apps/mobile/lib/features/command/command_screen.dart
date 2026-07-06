@@ -1,14 +1,15 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/config.dart';
+import '../../core/network/api_client.dart';
 import '../../core/realtime/event_stream.dart';
-import '../../protocol/agent_event.dart';
+import 'session_detail_screen.dart';
 
-/// Command screen — operational overview.
+/// Command screen — the operational overview.
 ///
-/// Phase 0.5: connects to the demo session's event stream and renders a
-/// live timeline. Phase 5 will replace this with the multi-agent overview.
+/// Lists all known sessions from the API, sorted by updatedAt descending.
+/// Tapping a card opens [SessionDetailScreen].
 class CommandScreen extends ConsumerStatefulWidget {
   const CommandScreen({super.key});
 
@@ -17,36 +18,50 @@ class CommandScreen extends ConsumerStatefulWidget {
 }
 
 class _CommandScreenState extends ConsumerState<CommandScreen> {
-  late final SessionEventStream _stream;
-  final List<AgentEvent> _events = [];
-  String? _status;
+  final ApiClient _api = ApiClient();
+  List<SessionSummary>? _sessions;
+  String? _error;
+  bool _loading = true;
+  Timer? _refreshTimer;
 
   @override
   void initState() {
     super.initState();
-    _stream = SessionEventStream(sessionId: AppConfig.demoSessionId);
-    _status = 'Connecting to session "${AppConfig.demoSessionId}"…';
-    _stream.events.listen(
-      (event) {
-        if (!mounted) return;
-        setState(() {
-          _events.add(event);
-          _status = null;
-        });
-      },
-      onError: (Object error) {
-        if (!mounted) return;
-        setState(() {
-          _status = 'Stream error: $error';
-        });
-      },
-    );
+    _refresh();
+    // Poll every 3 seconds so new sessions appear without manual refresh.
+    // (Phase 4 will replace this with a WS subscription to a global
+    // "all sessions" stream.)
+    _refreshTimer = Timer.periodic(const Duration(seconds: 3), (_) => _refresh());
   }
 
   @override
   void dispose() {
-    _stream.dispose();
+    _refreshTimer?.cancel();
     super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    try {
+      final sessions = await _api.listSessions();
+      if (!mounted) return;
+      setState(() {
+        _sessions = sessions;
+        _loading = false;
+        _error = null;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = e.message;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = e.toString();
+      });
+    }
   }
 
   @override
@@ -55,238 +70,298 @@ class _CommandScreenState extends ConsumerState<CommandScreen> {
       appBar: AppBar(
         title: const Text('GLM COMMAND'),
         centerTitle: false,
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          _SessionHeader(
-            sessionId: AppConfig.demoSessionId,
-            status: _status ?? _deriveStatus(),
-            eventCount: _events.length,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: () {
+              setState(() => _loading = true);
+              _refresh();
+            },
           ),
-          const SizedBox(height: 16),
-          if (_events.isEmpty)
-            _EmptyState(hint: _status ?? 'Waiting for events from the Bridge…')
-          else
-            ...[
-              for (final event in _events.reversed) _EventCard(event: event),
-            ],
         ],
       ),
-    );
-  }
-
-  String _deriveStatus() {
-    if (_events.isEmpty) return 'No events yet';
-    final last = _events.last;
-    return 'Last: ${last.displayLabel}';
-  }
-}
-
-class _SessionHeader extends StatelessWidget {
-  const _SessionHeader({
-    required this.sessionId,
-    required this.status,
-    required this.eventCount,
-  });
-
-  final String sessionId;
-  final String status;
-  final int eventCount;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'SESSION',
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    letterSpacing: 1.5,
-                  ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              sessionId,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '$eventCount',
-                        style: Theme.of(context).textTheme.headlineMedium,
-                      ),
-                      const Text('EVENTS'),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'LIVE',
-                        style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                              color: Colors.green,
-                            ),
-                      ),
-                      const Text('STREAM'),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              status,
-              style: Theme.of(context).textTheme.bodySmall,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _EventCard extends StatelessWidget {
-  const _EventCard({required this.event});
-  final AgentEvent event;
-
-  @override
-  Widget build(BuildContext context) {
-    final time = _formatTime(event.timestamp);
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _EventBadge(eventType: event.eventType),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    event.displayLabel,
-                    style: const TextStyle(fontWeight: FontWeight.w500),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'seq ${event.sequence} · $time · ${event.eventId.substring(0, 12)}…',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+      body: RefreshIndicator(
+        onRefresh: _refresh,
+        child: _buildBody(),
       ),
     );
   }
 
-  String _formatTime(String iso) {
-    try {
-      final dt = DateTime.parse(iso).toLocal();
-      return '${dt.hour.toString().padLeft(2, '0')}:'
-          '${dt.minute.toString().padLeft(2, '0')}:'
-          '${dt.second.toString().padLeft(2, '0')}';
-    } catch (_) {
-      return iso;
+  Widget _buildBody() {
+    if (_loading && _sessions == null) {
+      return const Center(child: CircularProgressIndicator());
     }
+    if (_error != null && _sessions == null) {
+      return _ErrorState(error: _error!, onRetry: _refresh);
+    }
+    final sessions = _sessions ?? [];
+    if (sessions.isEmpty) {
+      return _EmptyState(onRetry: _refresh);
+    }
+    return ListView.builder(
+      padding: const EdgeInsets.all(16),
+      itemCount: sessions.length,
+      itemBuilder: (context, i) => _SessionCard(
+        summary: sessions[i],
+        onTap: () => _openSession(sessions[i]!.sessionId),
+      ),
+    );
+  }
+
+  void _openSession(String sessionId) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => SessionDetailScreen(sessionId: sessionId),
+      ),
+    );
   }
 }
 
-class _EventBadge extends StatelessWidget {
-  const _EventBadge({required this.eventType});
-  final String eventType;
+class _SessionCard extends StatelessWidget {
+  const _SessionCard({required this.summary, required this.onTap});
+  final SessionSummary summary;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final color = _colorFor(eventType);
+    final statusColor = _statusColor(summary.status);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _StatusDot(color: statusColor, status: summary.status),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      summary.sessionId,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _subtitle(),
+                      style: Theme.of(context).textTheme.bodySmall,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        _Chip(
+                          label: summary.status.toUpperCase(),
+                          color: statusColor,
+                        ),
+                        _Chip(
+                          label: '${summary.eventCount} events',
+                          color: Colors.grey,
+                        ),
+                        if (summary.command != null)
+                          _Chip(
+                            label: _truncate(summary.command!, 24),
+                            color: Colors.indigo,
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right, color: Colors.grey),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _subtitle() {
+    final parts = <String>[];
+    parts.add('bridge: ${summary.bridgeId}');
+    if (summary.latestEventType != null) {
+      parts.add('last: ${summary.latestEventType}');
+    }
+    if (summary.failureReason != null) {
+      parts.add('⚠ ${summary.failureReason}');
+    } else if (summary.currentAction != null) {
+      parts.add(summary.currentAction!);
+    }
+    return parts.join(' · ');
+  }
+
+  String _truncate(String s, int max) =>
+      s.length <= max ? s : '${s.substring(0, max)}…';
+}
+
+class _StatusDot extends StatelessWidget {
+  const _StatusDot({required this.color, required this.status});
+  final Color color;
+  final String status;
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
-      width: 8,
-      height: 8,
-      margin: const EdgeInsets.only(top: 6),
+      width: 12,
+      height: 12,
+      margin: const EdgeInsets.only(top: 4),
       decoration: BoxDecoration(
         color: color,
         shape: BoxShape.circle,
+        boxShadow: status == 'running'
+            ? [
+                BoxShadow(
+                  color: color.withValues(alpha: 0.4),
+                  blurRadius: 8,
+                  spreadRadius: 1,
+                ),
+              ]
+            : null,
       ),
     );
   }
+}
 
-  Color _colorFor(String type) {
-    switch (type) {
-      case 'session_started':
-        return Colors.blue;
-      case 'session_status_changed':
-        return Colors.lightBlue;
-      case 'current_action_changed':
-        return Colors.amber;
-      case 'plan_updated':
-        return Colors.cyan;
-      case 'command_started':
-        return Colors.orange;
-      case 'command_completed':
-        return Colors.teal;
-      case 'file_changed':
-        return Colors.indigo;
-      case 'decision_required':
-        return Colors.deepOrange;
-      case 'agent_message':
-        return Colors.grey;
-      case 'session_completed':
-        return Colors.green;
-      case 'session_failed':
-        return Colors.red;
-      case 'test_progress':
-        return Colors.purple;
-      default:
-        return Colors.blueGrey;
-    }
+class _Chip extends StatelessWidget {
+  const _Chip({required this.label, required this.color});
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: color.withValues(alpha: 0.4)),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: color,
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.3,
+        ),
+      ),
+    );
   }
 }
 
 class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.hint});
-  final String hint;
+  const _EmptyState({required this.onRetry});
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
-        child: Column(
-          children: [
-            Icon(
-              Icons.sensors,
-              size: 36,
-              color: Theme.of(context)
-                  .colorScheme
-                  .onSurfaceVariant
-                  .withValues(alpha: 0.5),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              hint,
-              style: Theme.of(context).textTheme.bodySmall,
-              textAlign: TextAlign.center,
-            ),
-          ],
+    return ListView(
+      children: [
+        const SizedBox(height: 120),
+        Center(
+          child: Column(
+            children: [
+              Icon(
+                Icons.sensors_off,
+                size: 48,
+                color: Theme.of(context)
+                    .colorScheme
+                    .onSurfaceVariant
+                    .withValues(alpha: 0.4),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'No sessions yet',
+                style: TextStyle(fontWeight: FontWeight.w500),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Run a command with the Bridge:\n'
+                'glm-bridge run --session-id <id> -- <cmd>',
+                style: Theme.of(context).textTheme.bodySmall,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                onPressed: onRetry,
+                icon: const Icon(Icons.refresh, size: 18),
+                label: const Text('Refresh'),
+              ),
+            ],
+          ),
         ),
-      ),
+      ],
     );
+  }
+}
+
+class _ErrorState extends StatelessWidget {
+  const _ErrorState({required this.error, required this.onRetry});
+  final String error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      children: [
+        const SizedBox(height: 120),
+        Center(
+          child: Column(
+            children: [
+              Icon(
+                Icons.cloud_off,
+                size: 48,
+                color: Theme.of(context).colorScheme.error.withValues(alpha: 0.6),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Connection error',
+                style: TextStyle(fontWeight: FontWeight.w500),
+              ),
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 32),
+                child: Text(
+                  error,
+                  style: Theme.of(context).textTheme.bodySmall,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                onPressed: onRetry,
+                icon: const Icon(Icons.refresh, size: 18),
+                label: const Text('Retry'),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+Color _statusColor(String status) {
+  switch (status) {
+    case 'running':
+      return Colors.blue;
+    case 'completed':
+      return Colors.green;
+    case 'failed':
+      return Colors.red;
+    case 'paused':
+      return Colors.amber;
+    default:
+      return Colors.grey;
   }
 }

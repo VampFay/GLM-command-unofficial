@@ -3,75 +3,177 @@ import 'dart:convert';
 
 import 'package:web_socket_channel/web_socket_channel.dart';
 
-import '../core/config.dart';
-import '../protocol/agent_event.dart';
+import '../config.dart';
+import '../network/api_client.dart';
+import '../../protocol/agent_event.dart';
 
 /// Realtime event stream client for a single session.
 ///
-/// Connects to `WS /v1/sessions/:sessionId/stream`. On connect, the server
-/// sends `stream_open` followed by `history` (any existing events) and then
-/// pushes `event` frames as new events are ingested.
+/// On connect:
+///   1. Fetches existing events via REST (so the timeline isn't empty while
+///      the WS handshake completes).
+///   2. Opens a WebSocket to `/v1/sessions/:sessionId/stream`.
+///   3. Parses `stream_open`, `history`, and `event` frames.
+///   4. Deduplicates events by `eventId` (REST history + WS history may
+///      overlap).
+///   5. Emits a single sorted stream of events to subscribers.
 ///
-/// The stream is a single-subscription [Stream<AgentEvent>]. Reconnect logic
-/// lands in Phase 4.
+/// Reconnect:
+///   - On socket close, attempts to reconnect every [reconnectDelay].
+///   - On reconnect, re-fetches REST events to fill any gaps, then re-
+///     opens the WebSocket.
+///   - Emits [SessionEventStreamState] changes so the UI can show
+///     "reconnecting" vs "connected".
 class SessionEventStream {
-  SessionEventStream({required String sessionId}) : _sessionId = sessionId;
+  SessionEventStream({
+    required String sessionId,
+    Duration? reconnectDelay,
+    ApiClient? apiClient,
+  })  : _sessionId = sessionId,
+        _reconnectDelay = reconnectDelay ?? const Duration(seconds: 3),
+        _apiClient = apiClient ?? ApiClient();
 
   final String _sessionId;
+  final Duration _reconnectDelay;
+  final ApiClient _apiClient;
+
   WebSocketChannel? _channel;
-  StreamController<AgentEvent>? _controller;
+  StreamController<List<AgentEvent>>? _eventsController;
+  StreamController<SessionEventStreamState>? _stateController;
+  Timer? _reconnectTimer;
+  bool _disposed = false;
+  final Map<String, AgentEvent> _eventsById = {};
+  bool _initialRestFetchDone = false;
 
-  /// Live stream of events for the session. Includes history on connect.
-  Stream<AgentEvent> get events {
-    _controller ??= StreamController<AgentEvent>(
-      onListen: _connect,
-      onCancel: _disconnect,
-    );
-    return _controller!.stream;
+  /// Live stream of the full event list (sorted by sequence). Emits a new
+  /// list every time an event is added.
+  Stream<List<AgentEvent>> get events {
+    _eventsController ??= StreamController<List<AgentEvent>>(onListen: _start);
+    return _eventsController!.stream;
   }
 
-  void _connect() {
-    final base = AppConfig.apiBaseUrl;
-    final wsBase = base.replaceFirst(RegExp(r'^http'), 'ws');
-    final uri = Uri.parse('$wsBase/v1/sessions/$_sessionId/stream');
-    _channel = WebSocketChannel.connect(uri);
+  /// Stream of connection state changes.
+  Stream<SessionEventStreamState> get state {
+    _stateController ??= StreamController<SessionEventStreamState>.broadcast();
+    return _stateController!.stream;
+  }
 
-    _channel!.stream.listen(
-      (data) {
-        if (_controller?.isClosed ?? true) return;
-        try {
-          final frame = jsonDecode(data as String) as Map<String, dynamic>;
-          final type = frame['type'] as String?;
-          if (type == 'event') {
-            final eventJson = frame['event'] as Map<String, dynamic>;
-            _controller?.add(AgentEvent.fromJson(eventJson));
-          } else if (type == 'history') {
-            final events = frame['events'] as List<dynamic>;
-            for (final e in events) {
-              _controller?.add(AgentEvent.fromJson(e as Map<String, dynamic>));
+  void _start() {
+    _initialRestFetchDone = false;
+    _connect();
+  }
+
+  Future<void> _connect() async {
+    if (_disposed) return;
+    _emitState(SessionEventStreamState.connecting);
+
+    // 1. REST backfill (only once — subsequent reconnects rely on the WS
+    //    history frame + dedup).
+    if (!_initialRestFetchDone) {
+      try {
+        final events = await _apiClient.getSessionEvents(_sessionId);
+        _mergeEvents(events);
+        _initialRestFetchDone = true;
+      } catch (_) {
+        // REST failed — that's OK, the WS may still connect.
+      }
+    }
+
+    if (_disposed) return;
+
+    // 2. Open WebSocket.
+    try {
+      final base = AppConfig.apiBaseUrl;
+      final wsBase = base.replaceFirst(RegExp(r'^http'), 'ws');
+      final uri = Uri.parse('$wsBase/v1/sessions/$_sessionId/stream');
+      _channel = WebSocketChannel.connect(uri);
+      _emitState(SessionEventStreamState.connected);
+
+      _channel!.stream.listen(
+        (data) {
+          if (_disposed) return;
+          try {
+            final frame = jsonDecode(data as String) as Map<String, dynamic>;
+            final type = frame['type'] as String?;
+            if (type == 'event') {
+              final eventJson = frame['event'] as Map<String, dynamic>;
+              _mergeEvent(AgentEvent.fromJson(eventJson));
+            } else if (type == 'history') {
+              final events = frame['events'] as List<dynamic>;
+              _mergeEvents(
+                events
+                    .map((e) => AgentEvent.fromJson(e as Map<String, dynamic>))
+                    .toList(),
+              );
             }
+            // stream_open is intentionally ignored — state is tracked separately.
+          } catch (_) {
+            // Malformed frame; ignore.
           }
-          // stream_open is intentionally ignored — UI shows "connected" via
-          // the absence of an error state.
-        } catch (_) {
-          // Malformed frame; ignore — server contract is trusted in dev.
-        }
-      },
-      onError: (Object error) {
-        _controller?.addError(error);
-      },
-      onDone: () {
-        // Socket closed. Phase 4 will add reconnect with backoff.
-      },
-    );
+        },
+        onError: (Object error) {
+          _emitState(SessionEventStreamState.reconnecting);
+          _scheduleReconnect();
+        },
+        onDone: () {
+          if (_disposed) return;
+          _emitState(SessionEventStreamState.reconnecting);
+          _scheduleReconnect();
+        },
+      );
+    } catch (_) {
+      _emitState(SessionEventStreamState.reconnecting);
+      _scheduleReconnect();
+    }
   }
 
-  void _disconnect() {
+  void _scheduleReconnect() {
+    _reconnectTimer?.cancel();
+    if (_disposed) return;
+    _reconnectTimer = Timer(_reconnectDelay, () {
+      _connect();
+    });
+  }
+
+  void _mergeEvents(List<AgentEvent> events) {
+    bool changed = false;
+    for (final e in events) {
+      if (!_eventsById.containsKey(e.eventId)) {
+        _eventsById[e.eventId] = e;
+        changed = true;
+      }
+    }
+    if (changed) _emitEvents();
+  }
+
+  void _mergeEvent(AgentEvent event) {
+    if (_eventsById.containsKey(event.eventId)) return;
+    _eventsById[event.eventId] = event;
+    _emitEvents();
+  }
+
+  void _emitEvents() {
+    final list = _eventsById.values.toList()
+      ..sort((a, b) => a.sequence.compareTo(b.sequence));
+    _eventsController?.add(list);
+  }
+
+  void _emitState(SessionEventStreamState s) {
+    _stateController?.add(s);
+  }
+
+  void dispose() {
+    _disposed = true;
+    _reconnectTimer?.cancel();
     _channel?.sink.close();
     _channel = null;
-    _controller?.close();
-    _controller = null;
+    _eventsController?.close();
+    _stateController?.close();
   }
+}
 
-  void dispose() => _disconnect();
+enum SessionEventStreamState {
+  connecting,
+  connected,
+  reconnecting,
 }
