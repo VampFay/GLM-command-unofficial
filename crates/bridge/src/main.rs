@@ -1,14 +1,9 @@
-//! GLM Command Bridge — local daemon.
+//! GLM Command Bridge — local daemon + test event emitter.
 //!
-//! Runs on a developer's machine, captures events from a local GLM-powered
-//! agent process, and forwards them to the GLM Command backend over a
-//! WebSocket. Receives control operations (pause/resume/cancel/message) from
-//! the backend and applies them to the agent process.
+//! Phase 0.5 adds the `emit-test-event` subcommand used by the hello slice.
+//! The real daemon (Phase 3+) will run as a long-lived supervisor.
 //!
-//! Phase 3 status: stub. CLI parses args and prints a banner. Real process
-//! lifecycle, event capture, and reconnect logic land in Phase 3.
-//!
-//! See docs/ARCHITECTURE.md and docs/DECISIONS.md (ADR-0004).
+//! See docs/ARCHITECTURE.md, docs/PHASE_0_5_HELLO_SLICE.md, ADR-0004.
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};
@@ -38,30 +33,60 @@ struct Cli {
 
 #[derive(Subcommand, Debug)]
 enum Command {
-    /// Start the Bridge daemon.
+    /// Start the Bridge daemon (Phase 3 stub).
     Start {
-        /// GLM Command API base URL.
         #[arg(
             long,
             env = "GLM_BRIDGE_API_BASE_URL",
-            default_value = "http://localhost:8080"
+            default_value = "http://localhost:3000"
         )]
         api_base_url: url::Url,
 
-        /// Friendly device name (shown in the mobile app).
         #[arg(long, env = "GLM_BRIDGE_DEVICE_NAME", default_value = "dev-machine")]
         device_name: String,
 
-        /// Bridge token. If omitted, the Bridge will prompt for registration on first run.
         #[arg(long, env = "GLM_BRIDGE_TOKEN")]
         token: Option<String>,
     },
-    /// Show bridge status (running sessions, connection state, buffer usage).
+    /// Show bridge status (Phase 3 stub).
     Status,
-    /// List registered agent sessions on this Bridge.
+    /// List registered agent sessions (Phase 3 stub).
     Sessions,
     /// Print the Bridge version and protocol version, then exit.
     Version,
+    /// Emit a test agent event to the API (Phase 0.5 hello slice).
+    EmitTestEvent {
+        /// API base URL.
+        #[arg(
+            long,
+            env = "GLM_BRIDGE_API_BASE_URL",
+            default_value = "http://localhost:3000"
+        )]
+        api_url: url::Url,
+
+        /// Session ID the test event belongs to.
+        #[arg(long, default_value = "demo-session")]
+        session_id: String,
+
+        /// Bridge ID to claim on the emitted event.
+        #[arg(long, default_value = "brg_demo")]
+        bridge_id: String,
+
+        /// Event type to emit.
+        #[arg(long, default_value = "session_started")]
+        event_type: EmitEventType,
+
+        /// Event sequence number.
+        #[arg(long, default_value_t = 1)]
+        sequence: u64,
+    },
+}
+
+#[derive(clap::ValueEnum, Clone, Copy, Debug)]
+#[value(rename_all = "snake_case")]
+enum EmitEventType {
+    SessionStarted,
+    CurrentActionChanged,
 }
 
 #[tokio::main]
@@ -93,6 +118,27 @@ async fn main() -> Result<()> {
                 glm_command_bridge::protocol::PROTOCOL_VERSION
             );
             Ok(())
+        }
+        Command::EmitTestEvent {
+            api_url,
+            session_id,
+            bridge_id,
+            event_type,
+            sequence,
+        } => {
+            bridge::emit_test_event(bridge::EmitTestEventArgs {
+                api_url,
+                session_id,
+                bridge_id,
+                event_type: match event_type {
+                    EmitEventType::SessionStarted => bridge::EmitEventType::SessionStarted,
+                    EmitEventType::CurrentActionChanged => {
+                        bridge::EmitEventType::CurrentActionChanged
+                    }
+                },
+                sequence,
+            })
+            .await
         }
     }
 }

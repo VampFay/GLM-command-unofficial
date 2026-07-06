@@ -4,7 +4,7 @@
  * Wires Fastify plugins, routes, and the WebSocket server. Exits cleanly on
  * SIGINT/SIGTERM.
  *
- * Phase 4 status: skeleton. Health + WS stub only. No DB writes yet.
+ * Phase 0.5: in-memory event store, HTTP ingestion, WS streaming. No DB yet.
  */
 
 import 'dotenv/config';

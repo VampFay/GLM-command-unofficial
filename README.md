@@ -12,24 +12,24 @@ Start an agent on your laptop. Leave. From your phone: see what it's doing, resp
 
 ## Status
 
-**Phase 0 + Phase 1 — scaffolding only.** No features yet. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and [`CHANGELOG.md`](CHANGELOG.md).
+**Phase 0.5 done** — end-to-end hello slice works (Bridge → API → Mobile). See [`docs/PHASE_0_5_HELLO_SLICE.md`](docs/PHASE_0_5_HELLO_SLICE.md).
 
-| Phase | Goal                                                         | Status        |
-| ----- | ------------------------------------------------------------ | ------------- |
-| 0     | Z.ai capability matrix                                       | 🟡 template   |
-| 0.5   | "Hello slice" — one event end-to-end (Bridge → API → Mobile) | ⬜            |
-| 1     | Monorepo + tooling + CI                                      | 🟢 scaffolded |
-| 2     | Agent Protocol (event schemas)                               | 🟡 types only |
-| 3     | Rust Bridge (process lifecycle, event emission, reconnect)   | ⬜ stub       |
-| 4     | Backend ingestion (WebSocket, Postgres, Redis Pub/Sub)       | ⬜ skeleton   |
-| 5     | Flutter Command screen                                       | ⬜ scaffolded |
-| 6     | Agent Live View                                              | ⬜            |
-| 7     | Decision Centre + push                                       | ⬜            |
-| 8     | GLM-4.6 provider adapter                                     | ⬜            |
-| 9     | Session history + continuation                               | ⬜            |
-| 10    | Security audit                                               | ⬜            |
-| 11    | Performance pass                                             | ⬜            |
-| 12    | MVP release (Android internal beta)                          | ⬜            |
+| Phase | Goal                                                         | Status                         |
+| ----- | ------------------------------------------------------------ | ------------------------------ |
+| 0     | Z.ai capability matrix                                       | 🟡 template                    |
+| 0.5   | "Hello slice" — one event end-to-end (Bridge → API → Mobile) | 🟢 done                        |
+| 1     | Monorepo + tooling + CI                                      | 🟢 scaffolded                  |
+| 2     | Agent Protocol (event schemas)                               | 🟡 2 of 12 event types in Rust |
+| 3     | Rust Bridge (process lifecycle, event emission, reconnect)   | ⬜ stub                        |
+| 4     | Backend ingestion (WebSocket, Postgres, Redis Pub/Sub)       | 🟡 in-memory store + WS; no DB |
+| 5     | Flutter Command screen                                       | 🟡 demo-session only           |
+| 6     | Agent Live View                                              | ⬜                             |
+| 7     | Decision Centre + push                                       | ⬜                             |
+| 8     | GLM-4.6 provider adapter                                     | ⬜                             |
+| 9     | Session history + continuation                               | ⬜                             |
+| 10    | Security audit                                               | ⬜                             |
+| 11    | Performance pass                                             | ⬜                             |
+| 12    | MVP release (Android internal beta)                          | ⬜                             |
 
 ---
 
@@ -77,7 +77,7 @@ cd GLM-command-unofficial
 pnpm install
 cp .env.example .env       # edit .env — fill DATABASE_URL, REDIS_URL, JWT_SECRET, ZAI_API_KEY
 
-pnpm api:dev               # → http://localhost:8080/health
+pnpm api:dev               # → http://localhost:3000/health
 pnpm bridge -- --help      # in another terminal
 cd apps/mobile && flutter pub get && flutter run
 ```

@@ -2,6 +2,7 @@
   "name": "glm-command",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "description": "Mobile command centre for autonomous GLM-powered AI agents. (Unofficial community project.)",
   "license": "MIT",
   "packageManager": "pnpm@11.10.0",
@@ -15,8 +16,8 @@
     "lint": "eslint .",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
-    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md,yml,yaml}\"",
-    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md,yml,yaml}\"",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,mjs,json,md,yml,yaml}\" \"!pnpm-lock.yaml\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,mjs,json,md,yml,yaml}\" \"!pnpm-lock.yaml\"",
     "clean": "turbo run clean && rm -rf node_modules .turbo",
     "bridge": "cargo run --manifest-path crates/bridge/Cargo.toml --",
     "api:dev": "pnpm --filter @glm-command/api dev"
@@ -28,7 +29,8 @@
     "eslint": "^9.17.0",
     "prettier": "^3.4.2",
     "turbo": "^2.3.3",
-    "typescript": "^5.7.2"
+    "typescript": "^5.7.2",
+    "ws": "^8.21.0"
   },
   "prettier": {
     "semi": true,

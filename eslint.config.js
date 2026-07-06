@@ -6,7 +6,7 @@ import tsparser from '@typescript-eslint/parser';
 export default [
   js.configs.recommended,
   {
-    files: ['**/*.ts'],
+    files: ['**/*.ts', '**/*.mjs'],
     languageOptions: {
       parser: tsparser,
       parserOptions: { ecmaVersion: 2023, sourceType: 'module' },
@@ -18,7 +18,9 @@ export default [
         setInterval: 'readonly',
         clearInterval: 'readonly',
         URL: 'readonly',
+        URLSearchParams: 'readonly',
         crypto: 'readonly',
+        Buffer: 'readonly',
       },
     },
     plugins: { '@typescript-eslint': tseslint },
@@ -32,6 +34,6 @@ export default [
     },
   },
   {
-    ignores: ['**/dist/**', '**/node_modules/**', '**/.turbo/**', '**/coverage/**'],
+    ignores: ['**/dist/**', '**/node_modules/**', '**/.turbo/**', '**/coverage/**', '**/*.d.ts'],
   },
 ];

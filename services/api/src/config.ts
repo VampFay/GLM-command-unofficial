@@ -31,7 +31,7 @@ function integer(name: string, fallback: number): number {
 
 export const config = {
   nodeEnv: optional('API_NODE_ENV', 'development') as 'development' | 'production' | 'test',
-  port: integer('API_PORT', 8080),
+  port: integer('API_PORT', 3000),
   host: optional('API_HOST', '0.0.0.0')!,
   logLevel: optional('API_LOG_LEVEL', 'info')!,
 
