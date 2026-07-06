@@ -73,3 +73,11 @@ tmp/
 
 # Bridge local buffer
 .glm-command/
+
+# ── Android signing (never commit) ─────────────────────────────
+*.jks
+*.keystore
+key.properties
+upload-keystore.jks
+android/key.properties
+apps/mobile/android/key.properties

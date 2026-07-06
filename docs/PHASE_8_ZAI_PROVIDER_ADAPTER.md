@@ -4,20 +4,20 @@ Phase 8 adds a real Z.ai provider adapter that calls GLM-5.2 through Z.ai's docu
 
 ## What's new
 
-| Component | Change |
-|-----------|--------|
-| `docs/ZAI_CAPABILITY_MATRIX.md` | **Updated**: filled in from official Z.ai docs. Chat/streaming/GLM-5.2/base URLs marked SUPPORTED. Web Chat sync/sandbox/cookies marked FORBIDDEN. |
-| `services/api/src/providers/zai/http-client.ts` | **New**: low-level HTTP client using native `fetch`. Handles auth, timeout, SSE parsing, error sanitization. |
-| `services/api/src/providers/zai/adapter.ts` | **Rewritten**: real `chat()` + `chatStream()` using the HTTP client. No more stubs. |
-| `services/api/src/routes/zai-provider.ts` | **New**: `POST /v1/providers/zai/chat` endpoint. Creates a GLM Command session, calls Z.ai, emits lifecycle events. |
-| `services/api/src/config.ts` | Added `ZAI_BASE_URL`, `ZAI_MODEL`, `ZAI_TIMEOUT_MS`, `ZAI_STREAMING_ENABLED` env vars. |
-| `services/api/src/server.ts` | Registers the Z.ai provider route. |
-| `services/api/tests/zai-provider.test.ts` | **New**: 17 mocked tests (no real Z.ai calls). |
-| `services/api/tests/zai-integration.test.ts` | **New**: gated real Z.ai integration test (`RUN_ZAI_TESTS=1`). |
-| `.env.example` | Updated with all ZAI_* env vars. |
-| `apps/mobile/lib/features/chat/chat_screen.dart` | **New**: "New GLM Session" entry point with prompt input. |
-| `apps/mobile/lib/app.dart` | Added bottom navigation (Command + GLM Chat tabs). |
-| `apps/mobile/lib/core/network/api_client.dart` | Exposed `dio` for direct use by ChatScreen. |
+| Component                                        | Change                                                                                                                                             |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `docs/ZAI_CAPABILITY_MATRIX.md`                  | **Updated**: filled in from official Z.ai docs. Chat/streaming/GLM-5.2/base URLs marked SUPPORTED. Web Chat sync/sandbox/cookies marked FORBIDDEN. |
+| `services/api/src/providers/zai/http-client.ts`  | **New**: low-level HTTP client using native `fetch`. Handles auth, timeout, SSE parsing, error sanitization.                                       |
+| `services/api/src/providers/zai/adapter.ts`      | **Rewritten**: real `chat()` + `chatStream()` using the HTTP client. No more stubs.                                                                |
+| `services/api/src/routes/zai-provider.ts`        | **New**: `POST /v1/providers/zai/chat` endpoint. Creates a GLM Command session, calls Z.ai, emits lifecycle events.                                |
+| `services/api/src/config.ts`                     | Added `ZAI_BASE_URL`, `ZAI_MODEL`, `ZAI_TIMEOUT_MS`, `ZAI_STREAMING_ENABLED` env vars.                                                             |
+| `services/api/src/server.ts`                     | Registers the Z.ai provider route.                                                                                                                 |
+| `services/api/tests/zai-provider.test.ts`        | **New**: 17 mocked tests (no real Z.ai calls).                                                                                                     |
+| `services/api/tests/zai-integration.test.ts`     | **New**: gated real Z.ai integration test (`RUN_ZAI_TESTS=1`).                                                                                     |
+| `.env.example`                                   | Updated with all ZAI_* env vars.                                                                                                                   |
+| `apps/mobile/lib/features/chat/chat_screen.dart` | **New**: "New GLM Session" entry point with prompt input.                                                                                          |
+| `apps/mobile/lib/app.dart`                       | Added bottom navigation (Command + GLM Chat tabs).                                                                                                 |
+| `apps/mobile/lib/core/network/api_client.dart`   | Exposed `dio` for direct use by ChatScreen.                                                                                                        |
 
 ## Supported Z.ai capabilities
 
@@ -43,13 +43,13 @@ See [`docs/ZAI_CAPABILITY_MATRIX.md`](ZAI_CAPABILITY_MATRIX.md) for the full aud
 
 ## Environment variables
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `ZAI_API_KEY` | _(none)_ | Required for Z.ai chat. If unset, `/v1/providers/zai/chat` returns 503. |
-| `ZAI_BASE_URL` | `https://api.z.ai/api/paas/v4` | Z.ai API base URL. Coding plan: `https://api.z.ai/api/coding/paas/v4` |
-| `ZAI_MODEL` | `glm-5.2` | GLM model to use. |
-| `ZAI_TIMEOUT_MS` | `120000` | Request timeout in milliseconds. |
-| `ZAI_STREAMING_ENABLED` | `true` | Use SSE streaming (buffered server-side). Set to `false` for non-streaming. |
+| Variable                | Default                        | Description                                                                 |
+| ----------------------- | ------------------------------ | --------------------------------------------------------------------------- |
+| `ZAI_API_KEY`           | _(none)_                       | Required for Z.ai chat. If unset, `/v1/providers/zai/chat` returns 503.     |
+| `ZAI_BASE_URL`          | `https://api.z.ai/api/paas/v4` | Z.ai API base URL. Coding plan: `https://api.z.ai/api/coding/paas/v4`       |
+| `ZAI_MODEL`             | `glm-5.2`                      | GLM model to use.                                                           |
+| `ZAI_TIMEOUT_MS`        | `120000`                       | Request timeout in milliseconds.                                            |
+| `ZAI_STREAMING_ENABLED` | `true`                         | Use SSE streaming (buffered server-side). Set to `false` for non-streaming. |
 
 ## API endpoints
 
@@ -58,6 +58,7 @@ See [`docs/ZAI_CAPABILITY_MATRIX.md`](ZAI_CAPABILITY_MATRIX.md) for the full aud
 Send messages to GLM-5.2 via Z.ai. Creates a GLM Command session with the full event lifecycle.
 
 **Request body:**
+
 ```json
 {
   "sessionId": "optional-existing-session-id",
@@ -71,6 +72,7 @@ Send messages to GLM-5.2 via Z.ai. Creates a GLM Command session with the full e
 ```
 
 **Validation:**
+
 - `messages` required, must be a non-empty array
 - At least one message with `role: "user"`
 - `role` must be `system | user | assistant | tool`
@@ -78,6 +80,7 @@ Send messages to GLM-5.2 via Z.ai. Creates a GLM Command session with the full e
 - Max 100 messages
 
 **Responses:**
+
 - `200 OK` — session created/completed
   ```json
   {
@@ -124,6 +127,7 @@ pnpm --filter @glm-command/api test
 ```
 
 17 tests cover:
+
 - Missing provider (503)
 - Validation (missing messages, empty, no user message, invalid role, empty content, non-string content, non-object body)
 - Non-streaming success (session events created, GLM response in agent_message)
@@ -146,6 +150,7 @@ pnpm --filter @glm-command/api test:zai
 ```
 
 The test sends a tiny prompt ("Say hello in 3 words") and verifies:
+
 - Response is non-empty
 - Session events were created (session_started, agent_message, session_completed)
 - API key is NOT leaked into the event log

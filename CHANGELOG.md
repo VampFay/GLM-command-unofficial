@@ -7,7 +7,58 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added — Phase 8 Real Z.ai / GLM-5.2 Provider Adapter
+### Added — Phase 9 Android Beta Packaging
+
+- **Android project structure** (`apps/mobile/android/`): settings.gradle.kts,
+  build.gradle.kts, app/build.gradle.kts, AndroidManifest.xml,
+  MainActivity.kt, strings.xml, styles.xml, network_security_config.xml,
+  launch_background.xml, key.properties.example.
+- **App identity**: display name "GLM Command", applicationId
+  `com.vampfay.glmcommand`, debug suffix `.debug`.
+- **Original app icon** (`apps/mobile/assets/brand/icon.svg`): command-deck
+  concept — abstract terminal window with pulse/status dot and agent node.
+  NOT a Z.ai, OpenAI, or Google logo.
+- **Network security config**: debug allows cleartext to 10.0.2.2/LAN;
+  release requires HTTPS. Enforced via network_security_config.xml.
+- **Permissions audit**: only INTERNET + ACCESS_NETWORK_STATE requested.
+  No camera, microphone, location, contacts, SMS, storage, or notifications.
+- **Settings screen** rewritten with: app identity, disclaimer, config
+  info, privacy note, open source link. Added as third bottom-nav tab.
+- **Build scripts** (`scripts/mobile/`): build-android-debug.sh,
+  build-android-release-apk.sh, build-android-release-aab.sh. Scripts
+  check for Flutter SDK, require HTTPS for release, warn about missing
+  signing key.
+- **Signing documentation** (`docs/ANDROID_SIGNING.md`): upload key
+  creation, key.properties setup, Play App Signing enrollment, CI/CD
+  guidance, troubleshooting.
+- **Privacy policy draft** (`docs/PRIVACY_POLICY_DRAFT.md`): explains
+  data flow (mobile → backend → Z.ai), no ZAI_API_KEY in mobile, no
+  E2E encryption, user responsibilities, backend operator responsibilities.
+- **Play Store draft copy** (`docs/PLAY_STORE_DRAFT.md`): app name, short
+  - full description, disclaimer, beta warning, screenshots list, feature
+    graphic concept, category, content rating, Data Safety notes.
+- **Data Safety notes** (`docs/GOOGLE_PLAY_DATA_SAFETY_NOTES.md`):
+  preparation worksheet for Play Console Data Safety form. Lists current
+  data categories + future phases that may add categories.
+- **Beta checklist** (`docs/ANDROID_BETA_CHECKLIST.md`): step-by-step
+  guide for Play Console setup, internal/closed testing, tester
+  instructions, rollback plan, known limitations.
+- **Phase 9 docs** (`docs/PHASE_9_ANDROID_BETA_PACKAGING.md`): what's
+  new, app identity, icon, permissions audit, network security, build
+  commands, backend beta setup, disclaimer, release safety checklist.
+- **.gitignore**: added `*.jks`, `*.keystore`, `key.properties`,
+  `upload-keystore.jks`.
+
+### App is clearly labelled as unofficial
+
+- AndroidManifest.xml app_name = "GLM Command"
+- strings.xml disclaimer = "GLM Command is an unofficial client..."
+- Settings screen About card with disclaimer
+- Privacy policy draft
+- Play Store draft copy
+- README
+
+### Added — Phase 8 Real Z.ai / GLM-5.2 Provider Adapter (prior)
 
 - **ZaiHttpClient** (`services/api/src/providers/zai/http-client.ts`):
   low-level HTTP client using native `fetch` (Node 22+). Handles

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  GLM Command — App Icon SVG Source
+  Original visual identity. NOT a Z.ai, OpenAI, or Google logo.
+
+  Concept: a compact command-deck symbol — an abstract terminal window
+  with a pulse/status dot and an agent node. Dark background, blue accent.
+
+  To regenerate Android launcher icons from this SVG:
+    1. Install flutter_launcher_icons:
+       dart pub global activate flutter_launcher_icons
+    2. Add to pubspec.yaml:
+       flutter_launcher_icons:
+         android: true
+         ios: false
+         image_path: "assets/brand/icon.png"
+    3. Convert this SVG to PNG (1024x1024) using any SVG renderer.
+    4. Run: flutter_launcher_icons
+-->
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background: dark command-deck surface -->
+  <rect width="1024" height="1024" rx="224" fill="#0B0D10"/>
+
+  <!-- Terminal window frame -->
+  <rect x="232" y="280" width="560" height="400" rx="24" fill="#15181D" stroke="#2A2D33" stroke-width="3"/>
+
+  <!-- Terminal top bar with 3 status dots -->
+  <circle cx="276" cy="324" r="10" fill="#FF5F57"/>
+  <circle cx="308" cy="324" r="10" fill="#FEBC2E"/>
+  <circle cx="340" cy="324" r="10" fill="#28C840"/>
+
+  <!-- Terminal content: prompt line -->
+  <rect x="272" y="376" width="200" height="8" rx="4" fill="#4F86F7"/>
+  <rect x="272" y="400" width="360" height="6" rx="3" fill="#3A3D44"/>
+  <rect x="272" y="420" width="280" height="6" rx="3" fill="#3A3D44"/>
+
+  <!-- Agent node: hexagon representing an AI agent -->
+  <path d="M512 580 L560 608 L560 664 L512 692 L464 664 L464 608 Z" fill="none" stroke="#4F86F7" stroke-width="4"/>
+  <circle cx="512" cy="636" r="16" fill="#4F86F7"/>
+
+  <!-- Pulse/status dot: active agent indicator -->
+  <circle cx="760" cy="324" r="14" fill="#28C840"/>
+  <circle cx="760" cy="324" r="22" fill="none" stroke="#28C840" stroke-width="2" opacity="0.4"/>
+
+  <!-- Connection lines from terminal to agent node -->
+  <line x1="372" y1="440" x2="464" y2="620" stroke="#2A2D33" stroke-width="3" stroke-dasharray="6 6"/>
+  <line x1="512" y1="440" x2="512" y2="580" stroke="#2A2D33" stroke-width="3" stroke-dasharray="6 6"/>
+  <line x1="652" y1="440" x2="560" y2="620" stroke="#2A2D33" stroke-width="3" stroke-dasharray="6 6"/>
+</svg>

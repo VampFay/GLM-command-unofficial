@@ -1,0 +1,14 @@
+# key.properties example — copy to android/key.properties and fill in.
+# NEVER commit key.properties or your keystore.
+#
+# See docs/ANDROID_SIGNING.md for full instructions.
+#
+# storeFile: path to your upload keystore (.jks or .keystore)
+# storePassword: keystore password
+# keyAlias: alias of the upload key
+# keyPassword: key password
+
+storeFile=upload-keystore.jks
+storePassword=your-keystore-password
+keyAlias=upload
+keyPassword=your-key-password

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'features/command/command_screen.dart';
 import 'features/chat/chat_screen.dart';
+import 'features/settings/settings_screen.dart';
 
 /// Root widget. Theme + bottom navigation.
 class GlmCommandApp extends ConsumerWidget {
@@ -32,6 +33,7 @@ class _HomeShellState extends State<_HomeShell> {
   final _screens = const [
     CommandScreen(),
     ChatScreen(),
+    SettingsScreen(),
   ];
 
   @override
@@ -54,6 +56,11 @@ class _HomeShellState extends State<_HomeShell> {
             icon: Icon(Icons.chat_outlined),
             selectedIcon: Icon(Icons.chat),
             label: 'GLM Chat',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.settings_outlined),
+            selectedIcon: Icon(Icons.settings),
+            label: 'Settings',
           ),
         ],
       ),
