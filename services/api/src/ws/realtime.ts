@@ -2,19 +2,26 @@
  * Realtime WebSocket handlers.
  *
  *   WS /v1/sessions/:sessionId/stream
- *     — subscribes the mobile client to events for the given session.
- *     On connect, immediately sends the session's current event history
- *     (so a reconnecting client doesn't miss prior events), then streams
- *     new events as they're ingested.
+ *     — subscribes the mobile client to events + decision responses for the
+ *       given session. On connect, sends stream_open + history, then streams
+ *       new events as they're ingested and decision_response frames as they
+ *       are recorded.
  *
  *   WS /ws/health
  *     — minimal ping/pong endpoint for connectivity checks.
+ *
+ * Frame types:
+ *   - { type: 'stream_open', sessionId, timestamp }
+ *   - { type: 'history', sessionId, count, events: AgentEvent[] }
+ *   - { type: 'event', sessionId, event: AgentEvent }
+ *   - { type: 'decision_response', sessionId, decisionId, response: DecisionResponse }
  */
 
 import type { FastifyPluginAsync } from 'fastify';
 import type { WebSocket } from '@fastify/websocket';
 import type { AgentEvent } from '@glm-command/protocol';
-import { eventStore } from '../store/index.js';
+import { decisionResponseStore, eventStore } from '../store/index.js';
+import type { DecisionResponse } from '../store/decision-response.js';
 
 interface SessionStreamParams {
   sessionId: string;
@@ -34,7 +41,7 @@ export const registerRealtimeHandlers: FastifyPluginAsync = async (app) => {
         timestamp: new Date().toISOString(),
       });
 
-      // 2. Replay current history (so reconnects don't lose state).
+      // 2. Replay current event history (so reconnects don't lose state).
       const history = await eventStore.listBySession(sessionId);
       if (history.length > 0) {
         send(socket, {
@@ -53,13 +60,26 @@ export const registerRealtimeHandlers: FastifyPluginAsync = async (app) => {
       };
       eventStore.on('event', onEvent);
 
-      // 4. Cleanup on disconnect.
-      socket.on('close', () => {
+      // 4. Subscribe to decision responses for this session.
+      const onResponse = (response: DecisionResponse) => {
+        if (response.sessionId === sessionId) {
+          send(socket, {
+            type: 'decision_response',
+            sessionId,
+            decisionId: response.decisionId,
+            response,
+          });
+        }
+      };
+      decisionResponseStore.on('response', onResponse);
+
+      // 5. Cleanup on disconnect.
+      const cleanup = () => {
         eventStore.off('event', onEvent);
-      });
-      socket.on('error', () => {
-        eventStore.off('event', onEvent);
-      });
+        decisionResponseStore.off('response', onResponse);
+      };
+      socket.on('close', cleanup);
+      socket.on('error', cleanup);
     },
   );
 

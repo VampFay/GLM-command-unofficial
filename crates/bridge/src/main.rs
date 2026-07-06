@@ -1,13 +1,14 @@
 //! GLM Command Bridge — CLI entry point.
 //!
 //! Commands:
-//!   daemon         — start the long-running daemon (Phase 3 placeholder).
-//!   run            — supervise a local command, emit lifecycle events.
-//!   flush-buffer   — send buffered events to the API.
+//!   daemon          — start the long-running daemon (Phase 3 placeholder).
+//!   run             — supervise a local command, emit lifecycle events.
+//!   flush-buffer    — send buffered events to the API.
+//!   poll-decisions  — read-only fetch of decision responses for a session.
 //!   emit-test-event — emit a single test event (all 12 types).
-//!   version        — print version + protocol version.
-//!   status         — print bridge status.
-//!   sessions       — list active sessions.
+//!   version         — print version + protocol version.
+//!   status          — print bridge status.
+//!   sessions        — list active sessions.
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};
@@ -89,6 +90,23 @@ enum Command {
 
         #[arg(long, env = "GLM_BRIDGE_ID", default_value = "local-dev")]
         bridge_id: String,
+    },
+
+    /// Read-only fetch of decision responses for a session. The Bridge
+    /// uses this to learn what the user decided. Does NOT execute anything.
+    PollDecisions {
+        #[arg(
+            long,
+            env = "GLM_BRIDGE_API_BASE_URL",
+            default_value = "http://localhost:3000"
+        )]
+        api_url: url::Url,
+
+        #[arg(long, env = "GLM_BRIDGE_ID", default_value = "local-dev")]
+        bridge_id: String,
+
+        #[arg(long)]
+        session_id: String,
     },
 
     /// Emit a single test event to the API. Supports all 12 AgentEvent types.
@@ -200,6 +218,18 @@ async fn main() -> Result<()> {
                 println!("Buffer is empty.");
             }
             Ok(())
+        }
+        Command::PollDecisions {
+            api_url,
+            bridge_id,
+            session_id,
+        } => {
+            bridge::decisions::poll_decisions(bridge::decisions::PollDecisionsArgs {
+                api_url,
+                bridge_id,
+                session_id,
+            })
+            .await
         }
         Command::EmitTestEvent {
             api_url,

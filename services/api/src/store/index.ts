@@ -1,9 +1,9 @@
 /**
- * Store factory — selects the EventStore implementation based on
- * the EVENT_STORE env var.
+ * Store factory — selects store implementations based on the EVENT_STORE
+ * env var.
  *
- *   EVENT_STORE=memory     → InMemoryEventStore (default, for tests/dev)
- *   EVENT_STORE=postgres   → PostgresEventStore (durable, requires DATABASE_URL)
+ *   EVENT_STORE=memory     → InMemoryEventStore + InMemoryDecisionResponseStore
+ *   EVENT_STORE=postgres   → PostgresEventStore + PostgresDecisionResponseStore
  *
  * In production mode (NODE_ENV=production), EVENT_STORE=postgres is the
  * only sensible choice. If memory is selected in production, the API
@@ -19,11 +19,30 @@ import { config } from '../config.js';
 import type { EventStore } from './event-store.js';
 import { InMemoryEventStore } from './event-store.js';
 import { PostgresEventStore } from './postgres-event-store.js';
+import type { DecisionResponseStore } from './decision-response.js';
+import { InMemoryDecisionResponseStore } from './in-memory-decision-response-store.js';
+import { PostgresDecisionResponseStore } from './postgres-decision-response-store.js';
 
 export type { EventStore, IngestResult } from './event-store.js';
+export type { DecisionResponse, DecisionResponseStore } from './decision-response.js';
 
 let _store: EventStore | null = null;
+let _decisionStore: DecisionResponseStore | null = null;
 let _pgPool: Pool | null = null;
+
+function createPool(): Pool {
+  if (!config.databaseUrl) {
+    throw new Error(
+      'EVENT_STORE=postgres but DATABASE_URL is not set. ' +
+        'Either set DATABASE_URL or use EVENT_STORE=memory.',
+    );
+  }
+  return new Pool({
+    connectionString: config.databaseUrl,
+    max: 10,
+    idleTimeoutMillis: 30_000,
+  });
+}
 
 export function getEventStore(): EventStore {
   if (_store) return _store;
@@ -31,17 +50,7 @@ export function getEventStore(): EventStore {
   const kind = config.eventStore;
 
   if (kind === 'postgres') {
-    if (!config.databaseUrl) {
-      throw new Error(
-        'EVENT_STORE=postgres but DATABASE_URL is not set. ' +
-          'Either set DATABASE_URL or use EVENT_STORE=memory.',
-      );
-    }
-    _pgPool = new Pool({
-      connectionString: config.databaseUrl,
-      max: 10,
-      idleTimeoutMillis: 30_000,
-    });
+    _pgPool = createPool();
     _store = new PostgresEventStore({ pool: _pgPool });
     if (config.nodeEnv === 'production') {
       console.log('[store] using PostgresEventStore (durable)');
@@ -59,11 +68,27 @@ export function getEventStore(): EventStore {
   return _store;
 }
 
-/** Singleton store used by the route handlers. */
-export const eventStore: EventStore = getEventStore();
+export function getDecisionResponseStore(): DecisionResponseStore {
+  if (_decisionStore) return _decisionStore;
 
-/** Close the store + any underlying connections. Call on shutdown. */
-export async function closeEventStore(): Promise<void> {
+  const kind = config.eventStore;
+
+  if (kind === 'postgres') {
+    if (!_pgPool) _pgPool = createPool();
+    _decisionStore = new PostgresDecisionResponseStore({ pool: _pgPool });
+  } else {
+    _decisionStore = new InMemoryDecisionResponseStore();
+  }
+
+  return _decisionStore;
+}
+
+/** Singleton stores used by the route handlers. */
+export const eventStore: EventStore = getEventStore();
+export const decisionResponseStore: DecisionResponseStore = getDecisionResponseStore();
+
+/** Close all stores + underlying connections. Call on shutdown. */
+export async function closeStores(): Promise<void> {
   if (_store && _store.kind === 'postgres') {
     await (_store as PostgresEventStore).close();
   }
@@ -71,5 +96,6 @@ export async function closeEventStore(): Promise<void> {
     await _pgPool.end();
   }
   _store = null;
+  _decisionStore = null;
   _pgPool = null;
 }

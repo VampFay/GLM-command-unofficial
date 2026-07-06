@@ -7,7 +7,69 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added — Phase 6 Agent Live View Polish
+### Added — Phase 7 Decision Centre
+
+- **DecisionResponse model + validation** (`services/api/src/store/decision-response.ts`):
+  typed user responses to `decision_required` events. responseType is
+  `option_selected | rejected | free_text`. freeText bounded to 4000 chars.
+  selectedOptionId must match an option from the original decision.
+  Never carries raw shell commands.
+- **DecisionResponseStore interface** — extends EventEmitter for in-process
+  realtime fan-out. Two implementations:
+  - `InMemoryDecisionResponseStore` (default, for tests/dev)
+  - `PostgresDecisionResponseStore` (durable, with UNIQUE(session_id,
+    decision_id) for one-response-per-decision enforcement)
+- **Drizzle schema** (`services/api/src/db/schema/decision-responses.ts`):
+  decision_responses table with response_id, session_id, decision_id,
+  bridge_id, response_type, selected_option_id, free_text, created_by_device,
+  status, created_at. Unique indexes on response_id and (session_id,
+  decision_id).
+- **SQL migration** (`services/api/db/migrations/0002_decision_responses.sql`):
+  raw SQL with CREATE IF NOT EXISTS + indexes. Idempotent.
+- **API routes** (`services/api/src/routes/decisions.ts`):
+  - `POST /v1/sessions/:sessionId/decisions/:decisionId/responses` — record
+    a response. Validates decision exists, option is valid, freeText length.
+    Returns 201/400/404/409.
+  - `GET /v1/sessions/:sessionId/decisions/:decisionId/responses` — list
+    responses for a decision.
+  - `GET /v1/bridge/sessions/:sessionId/decision-responses` — Bridge poll
+    endpoint (read-only).
+- **WebSocket broadcast** — when a decision response is recorded, a
+  `decision_response` frame is pushed to all WS subscribers of that session.
+  Separate from `event` frames (decision responses are user actions, not
+  AgentEvents).
+- **Bridge `poll-decisions` command** (`crates/bridge/src/bridge/decisions.rs`):
+  read-only fetch of decision responses. Prints structured output. Does
+  NOT execute anything. 3 Rust tests for response deserialization.
+- **Mobile DecisionCard refactor** — now a StatefulWidget with:
+  - Option selection (tap to select, radio-style)
+  - Free-text field (≤ 4000 chars)
+  - Three action buttons: Submit Option, Send Text, Reject
+  - Recorded-response display with green check
+  - Loading + error states per decision
+  - Pre-loads existing responses via `getDecisionResponses`
+  - Updates optimistically after successful POST
+- **Mobile ApiClient extensions** — `getDecisionResponses()`,
+  `submitDecisionResponse()`, `DecisionResponse` model.
+- **API tests** (`services/api/tests/decision-responses.test.ts`): 15 tests
+  covering option selection, rejection, free-text, missing decision (404),
+  invalid responseType, missing selectedOptionId, missing freeText,
+  oversized freeText, invalid optionId, one-response-per-decision (409),
+  listing by decision, bridge poll endpoint, non-object body.
+- **Phase 7 docs** (`docs/PHASE_7_DECISION_CENTRE.md`): safety boundary,
+  API endpoints, schema, mobile behavior, bridge poll command, smoke tests,
+  known limitations.
+
+### Safety boundary (documented)
+
+- Mobile decisions are typed protocol operations only.
+- Mobile/API/Bridge never execute arbitrary shell commands.
+- selectedOptionId must match an option from the original decision.
+- freeText is bounded (≤ 4000 chars).
+- Decision must exist in the session event log before accepting a response.
+- Bridge `poll-decisions` is read-only — no execution, no state mutation.
+
+### Added — Phase 6 Agent Live View Polish (prior)
 
 - **10 new widget files** under `apps/mobile/lib/features/sessions/widgets/`:
   - `session_status_header.dart`: color-coded status pulse, sessionId,

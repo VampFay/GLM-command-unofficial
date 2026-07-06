@@ -48,6 +48,7 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
   SessionSummary? _summary;
   SessionEventStreamState _state = SessionEventStreamState.connecting;
   String? _loadError;
+  List<DecisionResponse> _decisionResponses = [];
 
   @override
   void initState() {
@@ -61,6 +62,7 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
           _loadError = null;
         });
         _loadSummary();
+        _loadDecisionResponses();
       },
       onError: (Object e) {
         if (!mounted) return;
@@ -72,6 +74,7 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
       setState(() => _state = s);
     });
     _loadSummary();
+    _loadDecisionResponses();
   }
 
   Future<void> _loadSummary() async {
@@ -81,6 +84,16 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
       setState(() => _summary = s);
     } catch (_) {
       // Summary is best-effort; the timeline is the primary view.
+    }
+  }
+
+  Future<void> _loadDecisionResponses() async {
+    try {
+      final responses = await _api.getDecisionResponses(widget.sessionId);
+      if (!mounted) return;
+      setState(() => _decisionResponses = responses);
+    } catch (_) {
+      // Best-effort; the DecisionCard still renders without prior responses.
     }
   }
 
@@ -171,7 +184,12 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
                   PlanCard(event: planEvent),
                   TestProgressCard(event: testProgress),
                   FilesChangedCard(events: fileChanges),
-                  DecisionCard(events: decisions),
+                  DecisionCard(
+                    sessionId: widget.sessionId,
+                    events: decisions,
+                    apiClient: _api,
+                    initialResponses: _decisionResponses,
+                  ),
                   SessionMetadataCard(
                     latestEventType:
                         _summary?.latestEventType ?? (_events.isNotEmpty ? _events.last.eventType : null),

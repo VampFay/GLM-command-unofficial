@@ -23,10 +23,11 @@ import { dirname, join } from 'node:path';
 import { healthRoutes } from './routes/health.js';
 import { bridgeRoutes } from './routes/bridge.js';
 import { sessionRoutes } from './routes/sessions.js';
+import { bridgeDecisionRoutes, decisionRoutes } from './routes/decisions.js';
 import { registerRealtimeHandlers } from './ws/realtime.js';
 import { config } from './config.js';
 import { providerRegistry } from './providers/registry.js';
-import { closeEventStore, eventStore } from './store/index.js';
+import { closeStores, eventStore } from './store/index.js';
 
 /**
  * Run raw SQL migrations from db/migrations/*.sql. Idempotent — tracks
@@ -119,7 +120,9 @@ async function buildServer(): Promise<FastifyInstance> {
 
   await app.register(healthRoutes);
   await app.register(bridgeRoutes, { prefix: '/v1/bridge' });
+  await app.register(bridgeDecisionRoutes, { prefix: '/v1/bridge' });
   await app.register(sessionRoutes, { prefix: '/v1/sessions' });
+  await app.register(decisionRoutes, { prefix: '/v1/sessions' });
 
   await app.register(registerRealtimeHandlers);
 
@@ -151,7 +154,7 @@ async function main() {
   const shutdown = async (signal: string) => {
     app.log.info({ signal }, 'Shutting down');
     await app.close();
-    await closeEventStore();
+    await closeStores();
     process.exit(0);
   };
   process.on('SIGINT', () => void shutdown('SIGINT'));

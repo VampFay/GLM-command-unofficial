@@ -5,9 +5,11 @@
 //! - `buffer`: JsonlBuffer — local JSONL buffer for unsent events.
 //! - `supervisor`: run_command — spawns + supervises a local child process.
 //! - `daemon`: run_daemon — simple long-running daemon (Phase 3 placeholder).
+//! - `decisions`: poll_decisions — read-only fetch of decision responses.
 
 pub mod buffer;
 pub mod daemon;
+pub mod decisions;
 pub mod sender;
 pub mod session;
 pub mod supervisor;

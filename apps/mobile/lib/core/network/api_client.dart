@@ -60,6 +60,48 @@ class ApiClient {
     }
   }
 
+  /// Fetch all decision responses for a session (used to pre-populate the
+  /// DecisionCard state when the detail screen loads).
+  Future<List<DecisionResponse>> getDecisionResponses(
+    String sessionId,
+  ) async {
+    try {
+      final res = await _dio.get<String>(
+        '/v1/bridge/sessions/$sessionId/decision-responses',
+      );
+      final body = jsonDecode(res.data!) as Map<String, dynamic>;
+      final list = body['responses'] as List<dynamic>? ?? [];
+      return list
+          .map((r) => DecisionResponse.fromJson(r as Map<String, dynamic>))
+          .toList();
+    } on DioException catch (e) {
+      throw ApiException(_message(e), e.response?.statusCode);
+    }
+  }
+
+  /// Submit a decision response. Returns the recorded response on success.
+  Future<DecisionResponse> submitDecisionResponse({
+    required String sessionId,
+    required String decisionId,
+    required String responseType,
+    String? selectedOptionId,
+    String? freeText,
+  }) async {
+    try {
+      final payload = <String, dynamic>{'responseType': responseType};
+      if (selectedOptionId != null) payload['selectedOptionId'] = selectedOptionId;
+      if (freeText != null) payload['freeText'] = freeText;
+      final res = await _dio.post<String>(
+        '/v1/sessions/$sessionId/decisions/$decisionId/responses',
+        data: jsonEncode(payload),
+      );
+      final body = jsonDecode(res.data!) as Map<String, dynamic>;
+      return DecisionResponse.fromJson(body);
+    } on DioException catch (e) {
+      throw ApiException(_message(e), e.response?.statusCode);
+    }
+  }
+
   String _message(DioException e) {
     if (e.type == DioExceptionType.connectionTimeout ||
         e.type == DioExceptionType.receiveTimeout ||
@@ -132,6 +174,52 @@ class SessionSummary {
       command: json['command'] as String?,
       exitCode: json['exitCode'] as int?,
       failureReason: json['failureReason'] as String?,
+    );
+  }
+}
+
+/// Decision response — mirrors the API's `DecisionResponse` shape.
+///
+/// Safety: this model never carries raw shell commands. Only
+/// `selectedOptionId` (must match an option from the original decision)
+/// or `freeText` (bounded-length text instruction).
+class DecisionResponse {
+  const DecisionResponse({
+    required this.responseId,
+    required this.sessionId,
+    required this.decisionId,
+    required this.bridgeId,
+    required this.responseType,
+    required this.selectedOptionId,
+    required this.freeText,
+    required this.createdByDevice,
+    required this.status,
+    required this.createdAt,
+  });
+
+  final String responseId;
+  final String sessionId;
+  final String decisionId;
+  final String bridgeId;
+  final String responseType; // 'option_selected' | 'rejected' | 'free_text'
+  final String? selectedOptionId;
+  final String? freeText;
+  final String? createdByDevice;
+  final String status; // 'recorded'
+  final String createdAt;
+
+  factory DecisionResponse.fromJson(Map<String, dynamic> json) {
+    return DecisionResponse(
+      responseId: json['responseId'] as String? ?? '',
+      sessionId: json['sessionId'] as String? ?? '',
+      decisionId: json['decisionId'] as String? ?? '',
+      bridgeId: json['bridgeId'] as String? ?? '',
+      responseType: json['responseType'] as String? ?? '',
+      selectedOptionId: json['selectedOptionId'] as String?,
+      freeText: json['freeText'] as String?,
+      createdByDevice: json['createdByDevice'] as String?,
+      status: json['status'] as String? ?? 'recorded',
+      createdAt: json['createdAt'] as String? ?? '',
     );
   }
 }
