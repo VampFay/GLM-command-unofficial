@@ -24,6 +24,7 @@ import { healthRoutes } from './routes/health.js';
 import { bridgeRoutes } from './routes/bridge.js';
 import { sessionRoutes } from './routes/sessions.js';
 import { bridgeDecisionRoutes, decisionRoutes } from './routes/decisions.js';
+import { zaiProviderRoutes } from './routes/zai-provider.js';
 import { registerRealtimeHandlers } from './ws/realtime.js';
 import { config } from './config.js';
 import { providerRegistry } from './providers/registry.js';
@@ -123,6 +124,7 @@ async function buildServer(): Promise<FastifyInstance> {
   await app.register(bridgeDecisionRoutes, { prefix: '/v1/bridge' });
   await app.register(sessionRoutes, { prefix: '/v1/sessions' });
   await app.register(decisionRoutes, { prefix: '/v1/sessions' });
+  await app.register(zaiProviderRoutes, { prefix: '/v1/providers/zai' });
 
   await app.register(registerRealtimeHandlers);
 

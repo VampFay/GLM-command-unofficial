@@ -7,7 +7,56 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added — Phase 7 Decision Centre
+### Added — Phase 8 Real Z.ai / GLM-5.2 Provider Adapter
+
+- **ZaiHttpClient** (`services/api/src/providers/zai/http-client.ts`):
+  low-level HTTP client using native `fetch` (Node 22+). Handles
+  Authorization header (never logged), AbortController timeout, SSE
+  stream parsing, error normalization (ZaiApiError, ZaiConfigError,
+  ZaiTimeoutError). Errors are sanitized — never include the API key.
+- **ZaiProvider rewritten** (`services/api/src/providers/zai/adapter.ts`):
+  real `chat()` and `chatStream()` implementations using the HTTP client.
+  Calls `POST /chat/completions` on Z.ai's OpenAI-compatible API.
+  Supports both non-streaming (JSON) and streaming (SSE) modes.
+  Health check method for connectivity verification.
+- **POST /v1/providers/zai/chat** (`services/api/src/routes/zai-provider.ts`):
+  creates a GLM Command session, calls Z.ai, emits lifecycle events
+  (session_started → session_status_changed → current_action_changed →
+  agent_message → session_completed/session_failed). Returns sessionId,
+  status, finalMessage, eventCount, provider metadata.
+- **ZAI env vars**: ZAI_API_KEY (required), ZAI_BASE_URL (default
+  https://api.z.ai/api/paas/v4; coding plan: /api/coding/paas/v4),
+  ZAI_MODEL (default glm-5.2), ZAI_TIMEOUT_MS (default 120000),
+  ZAI_STREAMING_ENABLED (default true). Backward-compatible with old
+  ZAI_API_BASE_URL and ZAI_DEFAULT_MODEL.
+- **ZAI_CAPABILITY_MATRIX.md updated**: filled in from official Z.ai docs.
+  Chat/streaming/GLM-5.2/base URLs marked SUPPORTED. Web Chat sync,
+  sandbox, cookies, private endpoints marked FORBIDDEN.
+- **17 mocked API tests** (`tests/zai-provider.test.ts`): uses a mock
+  HTTP server to intercept Z.ai calls. Tests validation, non-streaming
+  success, streaming success, provider failure, existing session, API key
+  safety (sent as Bearer, not in response, not in errors), configurable
+  model.
+- **Gated real Z.ai integration test** (`tests/zai-integration.test.ts`):
+  skipped by default. Run with RUN_ZAI_TESTS=1 + ZAI_API_KEY. Sends a
+  tiny prompt, verifies response + events, verifies key is not leaked.
+- **Mobile GLM Chat screen** (`features/chat/chat_screen.dart`): simple
+  prompt input → "Start GLM Session" → navigates to Agent Live View.
+  Bottom navigation with Command + GLM Chat tabs.
+- **Phase 8 docs** (`docs/PHASE_8_ZAI_PROVIDER_ADAPTER.md`): supported/
+  unsupported capabilities, env vars, API endpoints, event mapping,
+  mock test instructions, real Z.ai test instructions, security, known
+  limitations.
+
+### Security
+
+- API key read from ZAI_API_KEY env var only. Never sent to mobile.
+- Never logged. Error messages sanitized (Bearer ***).
+- Never in error response bodies.
+- No Web Chat sync, no cookies, no private endpoints (FORBIDDEN).
+- Event log stores prompts/responses — users warned not to paste secrets.
+
+### Added — Phase 7 Decision Centre (prior)
 
 - **DecisionResponse model + validation** (`services/api/src/store/decision-response.ts`):
   typed user responses to `decision_required` events. responseType is

@@ -10,21 +10,21 @@ import '../../protocol/agent_event.dart';
 /// with the status code and a human-readable message.
 class ApiClient {
   ApiClient()
-      : _dio = Dio(
+      : dio = Dio(
           BaseOptions(
             baseUrl: AppConfig.apiBaseUrl,
             connectTimeout: const Duration(seconds: 5),
-            receiveTimeout: const Duration(seconds: 10),
+            receiveTimeout: const Duration(seconds: 30),
             headers: {'Content-Type': 'application/json'},
           ),
         );
 
-  final Dio _dio;
+  final Dio dio;
 
   /// Fetch all session summaries, sorted by updatedAt descending.
   Future<List<SessionSummary>> listSessions() async {
     try {
-      final res = await _dio.get<String>('/v1/sessions');
+      final res = await dio.get<String>('/v1/sessions');
       final body = jsonDecode(res.data!) as Map<String, dynamic>;
       final list = body['sessions'] as List<dynamic>? ?? [];
       return list
@@ -38,7 +38,7 @@ class ApiClient {
   /// Fetch one session summary by ID.
   Future<SessionSummary> getSession(String sessionId) async {
     try {
-      final res = await _dio.get<String>('/v1/sessions/$sessionId');
+      final res = await dio.get<String>('/v1/sessions/$sessionId');
       final body = jsonDecode(res.data!) as Map<String, dynamic>;
       return SessionSummary.fromJson(body);
     } on DioException catch (e) {
@@ -49,7 +49,7 @@ class ApiClient {
   /// Fetch all events for a session, ordered by sequence ascending.
   Future<List<AgentEvent>> getSessionEvents(String sessionId) async {
     try {
-      final res = await _dio.get<String>('/v1/sessions/$sessionId/events');
+      final res = await dio.get<String>('/v1/sessions/$sessionId/events');
       final body = jsonDecode(res.data!) as Map<String, dynamic>;
       final list = body['events'] as List<dynamic>? ?? [];
       return list
@@ -66,7 +66,7 @@ class ApiClient {
     String sessionId,
   ) async {
     try {
-      final res = await _dio.get<String>(
+      final res = await dio.get<String>(
         '/v1/bridge/sessions/$sessionId/decision-responses',
       );
       final body = jsonDecode(res.data!) as Map<String, dynamic>;
@@ -91,7 +91,7 @@ class ApiClient {
       final payload = <String, dynamic>{'responseType': responseType};
       if (selectedOptionId != null) payload['selectedOptionId'] = selectedOptionId;
       if (freeText != null) payload['freeText'] = freeText;
-      final res = await _dio.post<String>(
+      final res = await dio.post<String>(
         '/v1/sessions/$sessionId/decisions/$decisionId/responses',
         data: jsonEncode(payload),
       );

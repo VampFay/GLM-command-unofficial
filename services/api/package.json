@@ -13,6 +13,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:integration": "RUN_POSTGRES_TESTS=1 vitest run --config vitest.integration.config.ts",
+    "test:zai": "RUN_ZAI_TESTS=1 vitest run --config vitest.zai.config.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",

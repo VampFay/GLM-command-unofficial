@@ -35,5 +35,12 @@ export const providerRegistry = new ProviderRegistry();
 
 providerRegistry.register(new SimulatedProvider());
 if (config.zaiApiKey) {
-  providerRegistry.register(new ZaiProvider({ apiKey: config.zaiApiKey }));
+  providerRegistry.register(
+    new ZaiProvider({
+      apiKey: config.zaiApiKey,
+      baseUrl: config.zaiApiBaseUrl,
+      defaultModel: config.zaiDefaultModel,
+      timeoutMs: config.zaiTimeoutMs,
+    }),
+  );
 }

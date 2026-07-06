@@ -67,8 +67,12 @@ export const config = {
   bridgeTokenTtl: optional('BRIDGE_TOKEN_TTL', '365d')!,
 
   zaiApiKey: optional('ZAI_API_KEY'),
-  zaiApiBaseUrl: optional('ZAI_API_BASE_URL', 'https://api.z.ai/api/paas/v4')!,
-  zaiDefaultModel: optional('ZAI_DEFAULT_MODEL', 'glm-4.6')!,
+  zaiApiBaseUrl:
+    optional('ZAI_BASE_URL', optional('ZAI_API_BASE_URL', 'https://api.z.ai/api/paas/v4')) ??
+    'https://api.z.ai/api/paas/v4',
+  zaiDefaultModel: optional('ZAI_MODEL', optional('ZAI_DEFAULT_MODEL', 'glm-5.2')) ?? 'glm-5.2',
+  zaiTimeoutMs: integer('ZAI_TIMEOUT_MS', 120_000),
+  zaiStreamingEnabled: optional('ZAI_STREAMING_ENABLED', 'true') !== 'false',
 } as const;
 
 export type Config = typeof config;

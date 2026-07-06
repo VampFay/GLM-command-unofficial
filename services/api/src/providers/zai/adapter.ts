@@ -1,8 +1,13 @@
 /**
- * Z.ai provider adapter — Phase 8.
+ * ZaiProvider — real Z.ai / GLM-5.2 provider adapter.
  *
- * STUB. Real implementation MUST NOT be written until docs/ZAI_CAPABILITY_MATRIX.md
- * is filled in and each capability is verified against official documentation.
+ * Phase 8: implements `chat()` and `chatStream()` using the OpenAI-compatible
+ * Chat Completions API at `ZAI_BASE_URL/chat/completions`.
+ *
+ * Safety:
+ *   - API key is read from config only, never logged, never sent to mobile.
+ *   - No Web Chat sync, no cookie auth, no private endpoints.
+ *   - See docs/ZAI_CAPABILITY_MATRIX.md for the full capability audit.
  */
 
 import type {
@@ -16,6 +21,8 @@ import type {
   ProviderAdapterCapabilities,
 } from '@glm-command/protocol';
 import { ProviderUnavailableError, UnsupportedCapabilityError } from '@glm-command/protocol';
+import { config } from '../../config.js';
+import { ZaiApiError, ZaiConfigError, ZaiHttpClient } from './http-client.js';
 
 const ZAI_CAPABILITIES: ProviderAdapterCapabilities = {
   chat: true,
@@ -25,10 +32,10 @@ const ZAI_CAPABILITIES: ProviderAdapterCapabilities = {
   webChatSync: false,
   webSandboxAttachment: false,
   streaming: true,
-  toolCalling: false,
+  toolCalling: true, // supported by API, not exposed in Phase 8 route
   vision: false,
   fileInput: false,
-  structuredOutput: false,
+  structuredOutput: true, // supported by API, not exposed in Phase 8 route
   sessionContinuation: 'none',
 };
 
@@ -36,50 +43,94 @@ export interface ZaiProviderOptions {
   apiKey: string;
   baseUrl?: string;
   defaultModel?: string;
+  timeoutMs?: number;
 }
 
 export class ZaiProvider implements ProviderAdapter {
   readonly kind = 'zai' as const;
-  readonly displayName = 'Z.ai (GLM)';
+  readonly displayName = 'Z.ai (GLM-5.2)';
   readonly capabilities = ZAI_CAPABILITIES;
 
-  private readonly apiKey: string;
-  private readonly baseUrl: string;
+  private readonly client: ZaiHttpClient;
   private readonly defaultModel: string;
 
   constructor(opts: ZaiProviderOptions) {
     if (!opts.apiKey || opts.apiKey.trim() === '') {
-      throw new Error('ZaiProvider requires a non-empty apiKey.');
+      throw new ZaiConfigError('ZAI_API_KEY is not set. Configure it in .env or the environment.');
     }
-    this.apiKey = opts.apiKey;
-    this.baseUrl = opts.baseUrl ?? 'https://api.z.ai/api/paas/v4';
-    this.defaultModel = opts.defaultModel ?? 'glm-4.6';
+    this.client = new ZaiHttpClient({
+      apiKey: opts.apiKey,
+      baseUrl: opts.baseUrl ?? config.zaiApiBaseUrl,
+      timeoutMs: opts.timeoutMs ?? config.zaiTimeoutMs,
+    });
+    this.defaultModel = opts.defaultModel ?? config.zaiDefaultModel;
   }
 
   async listModels(): Promise<string[]> {
-    return [this.defaultModel];
+    // Z.ai does not expose a /models endpoint in the public docs.
+    // Return the configured default + known GLM models.
+    return [this.defaultModel, 'glm-4.6', 'glm-4.5'];
   }
 
-  async chat(_req: ChatRequest): Promise<ChatResponse> {
-    throw new ProviderUnavailableError(
-      this.kind,
-      new Error('ZaiProvider.chat not yet implemented — see Phase 8'),
-    );
+  async chat(req: ChatRequest): Promise<ChatResponse> {
+    const model = req.model || this.defaultModel;
+    try {
+      const result = await this.client.chat({
+        model,
+        messages: req.messages,
+        stream: false,
+        temperature: req.temperature,
+        maxTokens: req.maxTokens,
+      });
+      return {
+        content: result.content,
+        finishReason: result.finishReason,
+        usage: result.usage ?? {
+          promptTokens: 0,
+          completionTokens: 0,
+          totalTokens: 0,
+        },
+      };
+    } catch (e) {
+      throw this.normalizeError(e);
+    }
   }
 
-  async *chatStream(_req: ChatRequest): AsyncIterable<ChatChunk> {
-    yield { delta: '', done: false, finishReason: null };
-    throw new ProviderUnavailableError(
-      this.kind,
-      new Error('ZaiProvider.chatStream not yet implemented — see Phase 8'),
-    );
+  async *chatStream(req: ChatRequest): AsyncIterable<ChatChunk> {
+    const model = req.model || this.defaultModel;
+    try {
+      for await (const chunk of this.client.chatStream({
+        model,
+        messages: req.messages,
+        stream: true,
+        temperature: req.temperature,
+        maxTokens: req.maxTokens,
+      })) {
+        yield {
+          delta: chunk.delta,
+          done: chunk.done,
+          finishReason: chunk.finishReason,
+        };
+      }
+    } catch (e) {
+      throw this.normalizeError(e);
+    }
   }
+
+  /**
+   * Health check — verifies connectivity + auth without spending meaningful
+   * tokens (max_tokens: 1).
+   */
+  async healthCheck(): Promise<{ ok: boolean; status?: number; error?: string }> {
+    return this.client.healthCheck(this.defaultModel);
+  }
+
+  // ─── Unsupported capabilities (agent APIs) ──────────────────
+  // These throw UnsupportedCapabilityError. Z.ai has no public agent API.
+  // See docs/ZAI_CAPABILITY_MATRIX.md.
 
   async createAgentSession(): Promise<{ providerSessionId: string | null }> {
-    if (!this.capabilities.agentChat) {
-      throw new UnsupportedCapabilityError('agentChat', this.kind);
-    }
-    return { providerSessionId: null };
+    throw new UnsupportedCapabilityError('agentChat', this.kind);
   }
 
   async getAgentSession(_providerSessionId: string): Promise<{
@@ -129,5 +180,21 @@ export class ZaiProvider implements ProviderAdapter {
     _diffId: string,
   ): Promise<{ patch: string; filePath: string }> {
     throw new UnsupportedCapabilityError('fileInput', this.kind);
+  }
+
+  // ─── Private helpers ────────────────────────────────────────
+
+  /**
+   * Normalize provider errors. Never includes the API key or Authorization
+   * header in the error message.
+   */
+  private normalizeError(e: unknown): Error {
+    if (e instanceof ZaiApiError) {
+      return new ProviderUnavailableError(this.kind, e);
+    }
+    if (e instanceof ZaiConfigError) {
+      return e;
+    }
+    return new ProviderUnavailableError(this.kind, e);
   }
 }
