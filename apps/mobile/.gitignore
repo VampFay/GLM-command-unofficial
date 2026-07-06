@@ -8,3 +8,7 @@ build/
 *.g.dart
 *.freezed.dart
 *.mocks.dart
+
+# Flutter generated / machine-specific
+local.properties
+**/GeneratedPluginRegistrant.java

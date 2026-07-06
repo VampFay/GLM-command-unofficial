@@ -1,6 +1,7 @@
-/// Command summary card — derived from `command_started` + `command_completed`.
+// Command summary card — derived from `command_started` + `command_completed`.
 ///
 /// Shows: command, started timestamp, exit code, duration, success/failure.
+library;
 
 import 'package:flutter/material.dart';
 
@@ -50,7 +51,9 @@ class CommandSummaryCard extends StatelessWidget {
                   size: 18,
                   color: isFailed
                       ? Colors.red.shade300
-                      : (isComplete ? Colors.green.shade300 : Colors.orange.shade300),
+                      : (isComplete
+                          ? Colors.green.shade300
+                          : Colors.orange.shade300),
                 ),
                 const SizedBox(width: 6),
                 Text(
@@ -98,7 +101,10 @@ class CommandSummaryCard extends StatelessWidget {
                 if (startedAt != null)
                   _MetaItem(label: 'Started', value: formatTime(startedAt!)),
                 if (durationMs != null && durationMs! > 0)
-                  _MetaItem(label: 'Duration', value: formatDuration(durationMs!)),
+                  _MetaItem(
+                    label: 'Duration',
+                    value: formatDuration(durationMs!),
+                  ),
               ],
             ),
             if (isFailed && failureReason != null) ...[
@@ -114,7 +120,11 @@ class CommandSummaryCard extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.error_outline, size: 16, color: Colors.red.shade300),
+                    Icon(
+                      Icons.error_outline,
+                      size: 16,
+                      color: Colors.red.shade300,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -148,7 +158,8 @@ class _ExitBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = exitCode != null ? 'exit $exitCode' : 'signal ${signal ?? "?"}';
+    final label =
+        exitCode != null ? 'exit $exitCode' : 'signal ${signal ?? "?"}';
     final color = isFailed ? Colors.red : Colors.green;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),

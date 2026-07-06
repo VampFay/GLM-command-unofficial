@@ -1,7 +1,8 @@
-/// Session status header — the top of the Agent Live View.
+// Session status header — the top of the Agent Live View.
 ///
 /// Shows: sessionId, status, bridgeId, provider, model, startedAt, updatedAt,
 /// completedAt. Status is color-coded with a Material 3 chip.
+library;
 
 import 'package:flutter/material.dart';
 
@@ -69,11 +70,20 @@ class SessionStatusHeader extends StatelessWidget {
                 _MetaItem(label: 'Bridge', value: bridgeId),
                 _MetaItem(label: 'Events', value: '$eventCount'),
                 if (startedAt != null)
-                  _MetaItem(label: 'Started', value: formatDateTime(startedAt!)),
+                  _MetaItem(
+                    label: 'Started',
+                    value: formatDateTime(startedAt!),
+                  ),
                 if (updatedAt != null)
-                  _MetaItem(label: 'Updated', value: formatDateTime(updatedAt!)),
+                  _MetaItem(
+                    label: 'Updated',
+                    value: formatDateTime(updatedAt!),
+                  ),
                 if (completedAt != null)
-                  _MetaItem(label: 'Completed', value: formatDateTime(completedAt!)),
+                  _MetaItem(
+                    label: 'Completed',
+                    value: formatDateTime(completedAt!),
+                  ),
               ],
             ),
           ],

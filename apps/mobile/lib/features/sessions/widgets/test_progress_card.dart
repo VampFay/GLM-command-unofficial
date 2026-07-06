@@ -1,4 +1,4 @@
-/// Test progress card — shows the latest `test_progress` event.
+// Test progress card — shows the latest `test_progress` event.
 
 import 'package:flutter/material.dart';
 
@@ -23,7 +23,11 @@ class TestProgressCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(Icons.science_outlined, size: 18, color: Colors.purple.shade300),
+                Icon(
+                  Icons.science_outlined,
+                  size: 18,
+                  color: Colors.purple.shade300,
+                ),
                 const SizedBox(width: 6),
                 Text(
                   'TEST PROGRESS',
@@ -48,11 +52,19 @@ class TestProgressCard extends StatelessWidget {
             const SizedBox(height: 10),
             Row(
               children: [
-                _Stat(label: 'Passed', value: '${e.passed}', color: Colors.green),
+                _Stat(
+                  label: 'Passed',
+                  value: '${e.passed}',
+                  color: Colors.green,
+                ),
                 const SizedBox(width: 16),
                 _Stat(label: 'Failed', value: '${e.failed}', color: Colors.red),
                 const SizedBox(width: 16),
-                _Stat(label: 'Skipped', value: '${e.skipped}', color: Colors.grey),
+                _Stat(
+                  label: 'Skipped',
+                  value: '${e.skipped}',
+                  color: Colors.grey,
+                ),
                 const SizedBox(width: 16),
                 _Stat(label: 'Total', value: '${e.total}', color: Colors.blue),
               ],

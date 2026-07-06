@@ -83,7 +83,7 @@ class SessionEventStream {
 
     // 2. Open WebSocket.
     try {
-      final base = AppConfig.apiBaseUrl;
+      const base = AppConfig.apiBaseUrl;
       final wsBase = base.replaceFirst(RegExp(r'^http'), 'ws');
       final uri = Uri.parse('$wsBase/v1/sessions/$_sessionId/stream');
       _channel = WebSocketChannel.connect(uri);

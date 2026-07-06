@@ -1,4 +1,4 @@
-/// Current action card — shows the latest `current_action_changed` payload.
+// Current action card — shows the latest `current_action_changed` payload.
 
 import 'package:flutter/material.dart';
 

@@ -1,4 +1,4 @@
-/// Decision card — actionable UI for `decision_required` events.
+// Decision card — actionable UI for `decision_required` events.
 ///
 /// Phase 7: the user can:
 ///   - tap an option to select it
@@ -10,6 +10,7 @@
 ///
 /// Safety: the card only sends typed responses (option_selected | rejected |
 /// free_text). No raw shell commands are ever sent.
+library;
 
 import 'package:flutter/material.dart';
 
@@ -110,11 +111,13 @@ class _DecisionCardState extends State<DecisionCard> {
             ],
             if (isSubmitting) ...[
               const SizedBox(height: 8),
-              const Center(child: SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )),
+              const Center(
+                child: SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ),
             ],
           ],
         ),
@@ -179,7 +182,8 @@ class _DecisionCardState extends State<DecisionCard> {
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(6),
             border: Border.all(
-              color: selected ? Colors.green : Colors.white.withValues(alpha: 0.1),
+              color:
+                  selected ? Colors.green : Colors.white.withValues(alpha: 0.1),
             ),
           ),
           child: Row(
@@ -192,7 +196,9 @@ class _DecisionCardState extends State<DecisionCard> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: selected ? Colors.green : (opt.recommended ? Colors.green : Colors.grey),
+                    color: selected
+                        ? Colors.green
+                        : (opt.recommended ? Colors.green : Colors.grey),
                     width: 1.5,
                   ),
                 ),
@@ -266,9 +272,7 @@ class _DecisionCardState extends State<DecisionCard> {
     return Row(
       children: [
         ElevatedButton(
-          onPressed: hasSelection
-              ? () => _submitOption(event)
-              : null,
+          onPressed: hasSelection ? () => _submitOption(event) : null,
           style: ElevatedButton.styleFrom(
             backgroundColor: Colors.green,
             foregroundColor: Colors.white,
@@ -369,14 +373,6 @@ class _DecisionCardState extends State<DecisionCard> {
   }
 
   // ─── Submission handlers ─────────────────────────────────────
-
-  /// Update the card state when the list of decision events changes
-  /// (e.g. new decision_required event arrives via WebSocket).
-  void _refreshResponses(List<DecisionRequiredEvent> events) {
-    for (final e in events) {
-      _responsesByDecisionId.putIfAbsent(e.decisionId, () => null);
-    }
-  }
 
   bool _isSubmitting(String decisionId) => _submitting[decisionId] ?? false;
 

@@ -1,4 +1,4 @@
-/// Session detail screen — the Agent Live View.
+// Session detail screen — the Agent Live View.
 ///
 /// Composes:
 ///   - SessionStatusHeader
@@ -14,13 +14,13 @@
 ///
 /// Fetches existing events via REST, then streams live via WebSocket.
 /// Deduplicates by eventId, sorts by sequence, auto-reconnects.
+library;
 
 import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/network/api_client.dart';
 import '../../core/realtime/event_stream.dart';
-import '../../core/theme/status_colors.dart';
 import '../../protocol/agent_event.dart';
 import 'widgets/command_summary_card.dart';
 import 'widgets/current_action_card.dart';
@@ -191,8 +191,8 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
                     initialResponses: _decisionResponses,
                   ),
                   SessionMetadataCard(
-                    latestEventType:
-                        _summary?.latestEventType ?? (_events.isNotEmpty ? _events.last.eventType : null),
+                    latestEventType: _summary?.latestEventType ??
+                        (_events.isNotEmpty ? _events.last.eventType : null),
                     latestEventTimestamp: _summary?.latestEventTimestamp ??
                         (_events.isNotEmpty ? _events.last.timestamp : null),
                     eventCount: _events.length,

@@ -89,7 +89,9 @@ class ApiClient {
   }) async {
     try {
       final payload = <String, dynamic>{'responseType': responseType};
-      if (selectedOptionId != null) payload['selectedOptionId'] = selectedOptionId;
+      if (selectedOptionId != null) {
+        payload['selectedOptionId'] = selectedOptionId;
+      }
       if (freeText != null) payload['freeText'] = freeText;
       final res = await dio.post<String>(
         '/v1/sessions/$sessionId/decisions/$decisionId/responses',
@@ -143,7 +145,8 @@ class SessionSummary {
 
   final String sessionId;
   final String bridgeId;
-  final String status; // 'pending' | 'running' | 'completed' | 'failed' | 'unknown'
+  final String
+      status; // 'pending' | 'running' | 'completed' | 'failed' | 'unknown'
   final String? provider;
   final String? model;
   final String? startedAt;

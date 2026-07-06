@@ -1,4 +1,4 @@
-/// Hand-mirrored protocol types from packages/protocol.
+// Hand-mirrored protocol types from packages/protocol.
 ///
 /// Phase 2.5 will generate these from the TS package. For now, we mirror all
 /// 12 AgentEvent types and provide a `displayLabel` for each so the timeline
@@ -6,6 +6,7 @@
 ///
 /// Unknown event types fall back to `UnknownEvent` so the timeline does not
 /// crash if a future protocol version adds a new variant.
+library;
 
 sealed class AgentEvent {
   const AgentEvent({
@@ -47,7 +48,8 @@ sealed class AgentEvent {
           projectId: payload['projectId'] as String? ?? '',
           title: payload['title'] as String? ?? '',
           initialPlan:
-              (payload['initialPlan'] as List<dynamic>?)?.cast<String>() ?? const [],
+              (payload['initialPlan'] as List<dynamic>?)?.cast<String>() ??
+                  const [],
         );
       case 'session_status_changed':
         return SessionStatusChangedEvent(
@@ -74,10 +76,12 @@ sealed class AgentEvent {
         );
       case 'plan_updated':
         final steps = (payload['steps'] as List<dynamic>? ?? [])
-            .map((s) => PlanStep(
-                  label: (s as Map<String, dynamic>)['label'] as String? ?? '',
-                  status: (s)['status'] as String? ?? 'pending',
-                ))
+            .map(
+              (s) => PlanStep(
+                label: (s as Map<String, dynamic>)['label'] as String? ?? '',
+                status: (s)['status'] as String? ?? 'pending',
+              ),
+            )
             .toList();
         return PlanUpdatedEvent(
           eventId: json['eventId'] as String,
@@ -128,11 +132,13 @@ sealed class AgentEvent {
         );
       case 'decision_required':
         final options = (payload['options'] as List<dynamic>? ?? [])
-            .map((o) => DecisionOption(
-                  id: (o as Map<String, dynamic>)['id'] as String? ?? '',
-                  label: (o)['label'] as String? ?? '',
-                  recommended: (o)['recommended'] as bool? ?? false,
-                ))
+            .map(
+              (o) => DecisionOption(
+                id: (o as Map<String, dynamic>)['id'] as String? ?? '',
+                label: (o)['label'] as String? ?? '',
+                recommended: (o)['recommended'] as bool? ?? false,
+              ),
+            )
             .toList();
         return DecisionRequiredEvent(
           eventId: json['eventId'] as String,
@@ -194,6 +200,7 @@ sealed class AgentEvent {
           runner: payload['runner'] as String? ?? '',
           passed: payload['passed'] as int? ?? 0,
           failed: payload['failed'] as int? ?? 0,
+          skipped: payload['skipped'] as int? ?? 0,
           total: payload['total'] as int? ?? 0,
           current: payload['current'] as String?,
         );
@@ -365,7 +372,8 @@ class CommandCompletedEvent extends AgentEvent {
 
   @override
   String get displayLabel {
-    final exitStr = exitCode == null ? 'signal ${signal ?? "??"}' : 'exit $exitCode';
+    final exitStr =
+        exitCode == null ? 'signal ${signal ?? "??"}' : 'exit $exitCode';
     final seconds = (durationMs / 1000).toStringAsFixed(1);
     return 'Command done ($exitStr, ${seconds}s)';
   }
@@ -459,7 +467,8 @@ class AgentMessageEvent extends AgentEvent {
 
   @override
   String get displayLabel {
-    final preview = content.length > 80 ? '${content.substring(0, 80)}…' : content;
+    final preview =
+        content.length > 80 ? '${content.substring(0, 80)}…' : content;
     return '$role: $preview';
   }
 }
@@ -528,6 +537,7 @@ class TestProgressEvent extends AgentEvent {
     required this.runner,
     required this.passed,
     required this.failed,
+    required this.skipped,
     required this.total,
     required this.current,
   });
@@ -535,6 +545,7 @@ class TestProgressEvent extends AgentEvent {
   final String runner;
   final int passed;
   final int failed;
+  final int skipped;
   final int total;
   final String? current;
 

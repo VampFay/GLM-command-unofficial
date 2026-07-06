@@ -1,5 +1,6 @@
-/// Session metadata card — shows derived session info not covered by the
+// Session metadata card — shows derived session info not covered by the
 /// status header (e.g. latest event type, failure reason if present).
+library;
 
 import 'package:flutter/material.dart';
 
@@ -30,8 +31,11 @@ class SessionMetadataCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(Icons.info_outline,
-                    size: 18, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                Icon(
+                  Icons.info_outline,
+                  size: 18,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
                 const SizedBox(width: 6),
                 Text(
                   'SESSION INFO',
@@ -76,7 +80,11 @@ class SessionMetadataCard extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.error_outline, size: 16, color: Colors.red.shade300),
+                    Icon(
+                      Icons.error_outline,
+                      size: 16,
+                      color: Colors.red.shade300,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Column(

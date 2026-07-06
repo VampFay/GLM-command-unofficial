@@ -1,7 +1,8 @@
-/// Event timeline — renders all events newest-first with type-colored
+// Event timeline — renders all events newest-first with type-colored
 /// dots, sequence numbers, timestamps, and friendly labels.
 ///
 /// Handles all 12 event types safely. UnknownEvent renders without crashing.
+library;
 
 import 'package:flutter/material.dart';
 

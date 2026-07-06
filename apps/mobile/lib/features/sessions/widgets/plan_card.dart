@@ -1,7 +1,8 @@
-/// Plan card — shows the latest `plan_updated` event's steps.
+// Plan card — shows the latest `plan_updated` event's steps.
 ///
 /// Steps are shown grouped: completed, active, pending. Failed/skipped steps
 /// are visually distinct.
+library;
 
 import 'package:flutter/material.dart';
 

@@ -1,7 +1,8 @@
-/// Shared color helpers for session status and event types.
+// Shared color helpers for session status and event types.
 ///
 /// Used by session cards, the status header, and the timeline so the
 /// palette is consistent across the app.
+library;
 
 import 'package:flutter/material.dart';
 

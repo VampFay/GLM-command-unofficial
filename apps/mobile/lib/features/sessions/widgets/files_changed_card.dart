@@ -1,8 +1,9 @@
-/// Files changed card — lists `file_changed` events.
+// Files changed card — lists `file_changed` events.
 ///
 /// Shows file path, change kind, and additions/deletions. No diff viewer —
 /// the protocol does not carry diff content in the file_changed payload
 /// (only a `diffId` reference). Diff display is a future phase.
+library;
 
 import 'package:flutter/material.dart';
 
@@ -25,7 +26,11 @@ class FilesChangedCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(Icons.folder_open, size: 18, color: Colors.indigo.shade300),
+                Icon(
+                  Icons.folder_open,
+                  size: 18,
+                  color: Colors.indigo.shade300,
+                ),
                 const SizedBox(width: 6),
                 Text(
                   'FILES CHANGED',

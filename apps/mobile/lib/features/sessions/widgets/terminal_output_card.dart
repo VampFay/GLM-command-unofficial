@@ -1,4 +1,4 @@
-/// Terminal output card — renders `agent_message` events as a scrollable
+// Terminal output card — renders `agent_message` events as a scrollable
 /// terminal-like stream.
 ///
 /// - stdout lines: default color
@@ -6,6 +6,7 @@
 /// - Monospace font
 /// - Last [maxLines] output events only (default 100) to avoid UI freezes
 ///   on large outputs. Documented in PHASE_6_AGENT_LIVE_VIEW.md.
+library;
 
 import 'package:flutter/material.dart';
 
@@ -76,7 +77,8 @@ class TerminalOutputCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: const Color(0xFF0F1115),
                   borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+                  border:
+                      Border.all(color: Colors.white.withValues(alpha: 0.08)),
                 ),
                 child: ListView.builder(
                   shrinkWrap: true,
@@ -111,7 +113,9 @@ class TerminalOutputCard extends StatelessWidget {
                         fontFamily: 'monospace',
                         fontSize: 12,
                         height: 1.4,
-                        color: isStderr ? Colors.red.shade300 : Colors.green.shade100,
+                        color: isStderr
+                            ? Colors.red.shade300
+                            : Colors.green.shade100,
                       ),
                     );
                   },

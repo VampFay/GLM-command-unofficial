@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/api_client.dart';
 import '../../core/theme/status_colors.dart';
-import 'session_detail_screen.dart';
+import '../sessions/session_detail_screen.dart';
 
 /// Command screen — the operational overview.
 ///
@@ -28,7 +28,8 @@ class _CommandScreenState extends ConsumerState<CommandScreen> {
   void initState() {
     super.initState();
     _refresh();
-    _refreshTimer = Timer.periodic(const Duration(seconds: 3), (_) => _refresh());
+    _refreshTimer =
+        Timer.periodic(const Duration(seconds: 3), (_) => _refresh());
   }
 
   @override
@@ -100,14 +101,14 @@ class _CommandScreenState extends ConsumerState<CommandScreen> {
       itemCount: sessions.length,
       itemBuilder: (context, i) => _SessionCard(
         summary: sessions[i],
-        onTap: () => _openSession(sessions[i]!.sessionId),
+        onTap: () => _openSession(sessions[i].sessionId),
       ),
     );
   }
 
   void _openSession(String sessionId) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
         builder: (_) => SessionDetailScreen(sessionId: sessionId),
       ),
     );
@@ -164,9 +165,11 @@ class _SessionCard extends StatelessWidget {
               // Subtitle: bridge + last update
               Row(
                 children: [
-                  Icon(Icons.router,
-                      size: 13,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant),
+                  Icon(
+                    Icons.router,
+                    size: 13,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                   const SizedBox(width: 4),
                   Text(
                     summary.bridgeId,
@@ -209,7 +212,7 @@ class _SessionCard extends StatelessWidget {
                   monospace: true,
                 )
               else
-                _InfoLine(
+                const _InfoLine(
                   icon: Icons.hourglass_empty,
                   color: Colors.grey,
                   text: 'No action yet',
@@ -450,7 +453,8 @@ class _ErrorState extends StatelessWidget {
               Icon(
                 Icons.cloud_off,
                 size: 48,
-                color: Theme.of(context).colorScheme.error.withValues(alpha: 0.6),
+                color:
+                    Theme.of(context).colorScheme.error.withValues(alpha: 0.6),
               ),
               const SizedBox(height: 16),
               const Text(

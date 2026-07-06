@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'dart:convert';
 
@@ -47,7 +48,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         '/v1/providers/zai/chat',
         data: jsonEncode({
           'messages': [
-            {'role': 'user', 'content': prompt}
+            {'role': 'user', 'content': prompt},
           ],
           'stream': false,
         }),
@@ -57,9 +58,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
       if (!mounted) return;
       // Navigate to the session detail screen.
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => SessionDetailScreen(sessionId: sessionId),
+      unawaited(
+        Navigator.of(context).push<void>(
+          MaterialPageRoute<void>(
+            builder: (_) => SessionDetailScreen(sessionId: sessionId),
+          ),
         ),
       );
       // Clear the prompt for the next session.
@@ -93,7 +96,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 padding: const EdgeInsets.all(16),
                 child: Row(
                   children: [
-                    Icon(Icons.smart_toy, color: Colors.blue.shade300, size: 32),
+                    Icon(
+                      Icons.smart_toy,
+                      color: Colors.blue.shade300,
+                      size: 32,
+                    ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -167,7 +174,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               ),
               child: Row(
                 children: [
-                  Icon(Icons.warning_amber, size: 16, color: Colors.amber.shade300),
+                  Icon(
+                    Icons.warning_amber,
+                    size: 16,
+                    color: Colors.amber.shade300,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
