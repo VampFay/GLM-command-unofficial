@@ -7,7 +7,64 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added — Phase 4 durable backend
+### Added — Phase 6 Agent Live View Polish
+
+- **10 new widget files** under `apps/mobile/lib/features/sessions/widgets/`:
+  - `session_status_header.dart`: color-coded status pulse, sessionId,
+    status chip, provider/model/bridge/timestamps.
+  - `current_action_card.dart`: latest `current_action_changed` payload
+    with empty state.
+  - `command_summary_card.dart`: command (monospace), exit code badge,
+    duration, failure reason banner. Tinted red/green on fail/success.
+  - `terminal_output_card.dart`: monospace output stream from
+    `agent_message` events. stderr lines (prefixed `[stderr]`) in red.
+    Last 100 lines with "⋯ N earlier lines hidden ⋯" indicator.
+  - `event_timeline.dart`: all 12 event types, type-colored dots,
+    sequence + timestamp, friendly labels. Failed/completed/decision
+    events tinted.
+  - `session_metadata_card.dart`: latest event type, last update, total
+    events, failure reason.
+  - `plan_card.dart`: plan steps with completed/active/pending/failed/
+    skipped icons.
+  - `test_progress_card.dart`: passed/failed/skipped/total stats +
+    progress bar + current test.
+  - `files_changed_card.dart`: file path, change kind icon, +/− counts.
+  - `decision_card.dart`: decision title, priority, options (display
+    only — Phase 7 adds actions).
+- **Refactored `session_detail_screen.dart`** to compose all widgets into
+  a rich Agent Live View. Extracts typed events (CurrentActionChanged,
+  CommandStarted, CommandCompleted, AgentMessage, PlanUpdated,
+  TestProgress, FileChanged, DecisionRequired) from the event list.
+- **Polished `command_screen.dart`** session cards: status dot (pulsing
+  if running), status chip, bridge ID, last update time, info line
+  (failure reason → current action → command → "No action yet"), mini
+  chips (event count, latest event type, exit code, model). Failed
+  sessions tinted red, completed tinted green.
+- **Extended `status_colors.dart`** with shared helpers: `statusColor`,
+  `eventTypeColor`, `statusLabel`, `formatTime`, `formatDateTime`,
+  `formatDuration`.
+- **Phase 6 docs** (`docs/PHASE_6_AGENT_LIVE_VIEW.md`): screen structure
+  diagram, event-to-UI mapping table, command demos, known limitations.
+
+### Event-to-UI mapping
+
+| Event type             | Widget                                                     |
+| ---------------------- | ---------------------------------------------------------- |
+| session_started        | SessionStatusHeader (provider, model, startedAt)           |
+| session_status_changed | SessionStatusHeader (status)                               |
+| current_action_changed | CurrentActionCard                                          |
+| plan_updated           | PlanCard                                                   |
+| command_started        | CommandSummaryCard (command, cwd)                          |
+| command_completed      | CommandSummaryCard (exit code, duration)                   |
+| file_changed           | FilesChangedCard                                           |
+| decision_required      | DecisionCard (display only)                                |
+| agent_message          | TerminalOutputCard (stderr in red)                         |
+| session_completed      | SessionStatusHeader + SessionMetadataCard                  |
+| session_failed         | SessionStatusHeader + SessionMetadataCard (failure reason) |
+| test_progress          | TestProgressCard                                           |
+| UnknownEvent           | EventTimeline (generic row, no crash)                      |
+
+### Added — Phase 4 durable backend (prior)
 
 - **PostgresEventStore** (`services/api/src/store/postgres-event-store.ts`):
   durable event log backed by PostgreSQL via Drizzle ORM. SERIALIZABLE

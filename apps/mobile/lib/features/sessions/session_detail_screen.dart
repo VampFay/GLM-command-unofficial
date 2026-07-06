@@ -1,17 +1,40 @@
+/// Session detail screen — the Agent Live View.
+///
+/// Composes:
+///   - SessionStatusHeader
+///   - CurrentActionCard
+///   - CommandSummaryCard
+///   - TerminalOutputCard (agent_message events)
+///   - PlanCard (if plan_updated events exist)
+///   - TestProgressCard (if test_progress events exist)
+///   - FilesChangedCard (if file_changed events exist)
+///   - DecisionCard (if decision_required events exist)
+///   - SessionMetadataCard
+///   - EventTimeline
+///
+/// Fetches existing events via REST, then streams live via WebSocket.
+/// Deduplicates by eventId, sorts by sequence, auto-reconnects.
+
 import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/network/api_client.dart';
 import '../../core/realtime/event_stream.dart';
+import '../../core/theme/status_colors.dart';
 import '../../protocol/agent_event.dart';
+import 'widgets/command_summary_card.dart';
+import 'widgets/current_action_card.dart';
+import 'widgets/decision_card.dart';
+import 'widgets/event_timeline.dart';
+import 'widgets/files_changed_card.dart';
+import 'widgets/plan_card.dart';
+import 'widgets/session_metadata_card.dart';
+import 'widgets/session_status_header.dart';
+import 'widgets/terminal_output_card.dart';
+import 'widgets/test_progress_card.dart';
 
-/// Session detail screen — shows the live event timeline for one session.
-///
-/// Fetches existing events via REST, then opens a WebSocket stream for live
-/// updates. Reconnects automatically on disconnect.
 class SessionDetailScreen extends StatefulWidget {
   const SessionDetailScreen({super.key, required this.sessionId});
-
   final String sessionId;
 
   @override
@@ -37,6 +60,7 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
           _events = events;
           _loadError = null;
         });
+        _loadSummary();
       },
       onError: (Object e) {
         if (!mounted) return;
@@ -68,6 +92,23 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Derive view-model data from events.
+    final currentAction = _latestCurrentAction();
+    final commandStarted = _latestCommandStarted();
+    final commandCompleted = _latestCommandCompleted();
+    final agentMessages = _events.whereType<AgentMessageEvent>().toList();
+    final planEvent = _latestPlan();
+    final testProgress = _latestTestProgress();
+    final fileChanges = _events.whereType<FileChangedEvent>().toList();
+    final decisions = _events.whereType<DecisionRequiredEvent>().toList();
+
+    // Use summary values where they're more reliable than derived-from-events.
+    final status = _summary?.status ?? _derivedStatus();
+    final failureReason = _summary?.failureReason ??
+        (commandCompleted?.exitCode != null && commandCompleted!.exitCode != 0
+            ? 'Command exited with code ${commandCompleted.exitCode}'
+            : null);
+
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -80,45 +121,132 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
           const SizedBox(width: 12),
         ],
       ),
-      body: Column(
-        children: [
-          if (_summary != null) _SummaryHeader(summary: _summary!),
-          if (_loadError != null)
-            Container(
-              width: double.infinity,
-              color: Colors.red.withValues(alpha: 0.1),
-              padding: const EdgeInsets.all(8),
-              child: Text(
-                'Stream error: $_loadError',
-                style: const TextStyle(color: Colors.red, fontSize: 12),
+      body: _events.isEmpty && _state == SessionEventStreamState.connecting
+          ? const Center(child: CircularProgressIndicator())
+          : RefreshIndicator(
+              onRefresh: _loadSummary,
+              child: ListView(
+                padding: const EdgeInsets.only(bottom: 32),
+                children: [
+                  SessionStatusHeader(
+                    sessionId: widget.sessionId,
+                    status: status,
+                    bridgeId: _summary?.bridgeId ??
+                        (_events.isNotEmpty ? _events.first.bridgeId : ''),
+                    provider: _summary?.provider,
+                    model: _summary?.model,
+                    startedAt: _summary?.startedAt,
+                    updatedAt: _summary?.updatedAt ??
+                        (_events.isNotEmpty ? _events.last.timestamp : null),
+                    completedAt: _summary?.completedAt,
+                    eventCount: _events.length,
+                  ),
+                  if (_loadError != null)
+                    Container(
+                      margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Colors.red.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        'Stream error: $_loadError',
+                        style: const TextStyle(color: Colors.red, fontSize: 12),
+                      ),
+                    ),
+                  CurrentActionCard(
+                    action: currentAction?.action ?? _summary?.currentAction,
+                    detail: currentAction?.detail,
+                  ),
+                  CommandSummaryCard(
+                    command: commandStarted?.command ?? _summary?.command,
+                    cwd: commandStarted?.cwd,
+                    startedAt: commandStarted?.timestamp,
+                    exitCode: commandCompleted?.exitCode ?? _summary?.exitCode,
+                    signal: commandCompleted?.signal,
+                    durationMs: commandCompleted?.durationMs,
+                    failureReason: failureReason,
+                  ),
+                  TerminalOutputCard(events: agentMessages),
+                  PlanCard(event: planEvent),
+                  TestProgressCard(event: testProgress),
+                  FilesChangedCard(events: fileChanges),
+                  DecisionCard(events: decisions),
+                  SessionMetadataCard(
+                    latestEventType:
+                        _summary?.latestEventType ?? (_events.isNotEmpty ? _events.last.eventType : null),
+                    latestEventTimestamp: _summary?.latestEventTimestamp ??
+                        (_events.isNotEmpty ? _events.last.timestamp : null),
+                    eventCount: _events.length,
+                    failureReason: failureReason,
+                  ),
+                  // Section header for timeline
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                    child: Text(
+                      'EVENT TIMELINE',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.0,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  EventTimeline(events: _events),
+                ],
               ),
             ),
-          Expanded(child: _buildTimeline()),
-        ],
-      ),
     );
   }
 
-  Widget _buildTimeline() {
-    if (_events.isEmpty && _state == SessionEventStreamState.connecting) {
-      return const Center(child: CircularProgressIndicator());
+  // ─── Event extraction helpers ───────────────────────────────
+
+  CurrentActionChangedEvent? _latestCurrentAction() {
+    for (final e in _events.reversed) {
+      if (e is CurrentActionChangedEvent) return e;
     }
-    if (_events.isEmpty) {
-      return Center(
-        child: Text(
-          'No events for this session.',
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-      );
+    return null;
+  }
+
+  CommandStartedEvent? _latestCommandStarted() {
+    for (final e in _events.reversed) {
+      if (e is CommandStartedEvent) return e;
     }
-    return ListView.builder(
-      padding: const EdgeInsets.all(12),
-      itemCount: _events.length,
-      itemBuilder: (context, i) {
-        final event = _events[_events.length - 1 - i]; // newest first
-        return _EventCard(event: event);
-      },
-    );
+    return null;
+  }
+
+  CommandCompletedEvent? _latestCommandCompleted() {
+    for (final e in _events.reversed) {
+      if (e is CommandCompletedEvent) return e;
+    }
+    return null;
+  }
+
+  PlanUpdatedEvent? _latestPlan() {
+    for (final e in _events.reversed) {
+      if (e is PlanUpdatedEvent) return e;
+    }
+    return null;
+  }
+
+  TestProgressEvent? _latestTestProgress() {
+    for (final e in _events.reversed) {
+      if (e is TestProgressEvent) return e;
+    }
+    return null;
+  }
+
+  /// Derive a status from events when the summary isn't available yet.
+  String _derivedStatus() {
+    if (_events.isEmpty) return 'pending';
+    for (final e in _events.reversed) {
+      if (e is SessionCompletedEvent) return 'completed';
+      if (e is SessionFailedEvent) return 'failed';
+    }
+    // If session_started is present but no completion, it's running.
+    if (_events.any((e) => e is SessionStartedEvent)) return 'running';
+    return 'pending';
   }
 }
 
@@ -162,256 +290,5 @@ class _ConnectionBadge extends StatelessWidget {
         ],
       ),
     );
-  }
-}
-
-class _SummaryHeader extends StatelessWidget {
-  const _SummaryHeader({required this.summary});
-  final SessionSummary summary;
-
-  @override
-  Widget build(BuildContext context) {
-    final statusColor = _statusColor(summary.status);
-    return Card(
-      margin: const EdgeInsets.all(12),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(
-                    color: statusColor,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  summary.status.toUpperCase(),
-                  style: TextStyle(
-                    color: statusColor,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-                const Spacer(),
-                Text(
-                  '${summary.eventCount} events',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            if (summary.command != null) _row('Command', summary.command!),
-            if (summary.currentAction != null)
-              _row('Current', summary.currentAction!),
-            if (summary.exitCode != null)
-              _row('Exit code', summary.exitCode.toString()),
-            if (summary.failureReason != null)
-              _row('Failure', summary.failureReason!),
-            if (summary.bridgeId.isNotEmpty) _row('Bridge', summary.bridgeId),
-            if (summary.model != null) _row('Model', summary.model!),
-            if (summary.updatedAt != null)
-              _row('Updated', _formatTime(summary.updatedAt!)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _row(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 80,
-            child: Text(
-              label,
-              style: const TextStyle(
-                color: Colors.grey,
-                fontSize: 12,
-              ),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: const TextStyle(fontSize: 13),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  String _formatTime(String iso) {
-    try {
-      final dt = DateTime.parse(iso).toLocal();
-      return '${dt.hour.toString().padLeft(2, '0')}:'
-          '${dt.minute.toString().padLeft(2, '0')}:'
-          '${dt.second.toString().padLeft(2, '0')}';
-    } catch (_) {
-      return iso;
-    }
-  }
-}
-
-class _EventCard extends StatelessWidget {
-  const _EventCard({required this.event});
-  final AgentEvent event;
-
-  @override
-  Widget build(BuildContext context) {
-    final isStderr = event.eventType == 'agent_message' &&
-        event.displayLabel.contains('[stderr]');
-    final isFailure = event.eventType == 'session_failed';
-    final isCompletion = event.eventType == 'session_completed';
-
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      color: isFailure
-          ? Colors.red.withValues(alpha: 0.08)
-          : isCompletion
-              ? Colors.green.withValues(alpha: 0.08)
-              : null,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _EventDot(eventType: event.eventType),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        event.eventType,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: _eventColor(event.eventType),
-                        ),
-                      ),
-                      const Spacer(),
-                      Text(
-                        '#${event.sequence}',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: Colors.grey,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        _formatTime(event.timestamp),
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: Colors.grey,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    event.displayLabel,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: isStderr ? Colors.red.shade300 : null,
-                      fontFamily: event.eventType == 'agent_message'
-                          ? 'monospace'
-                          : null,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  String _formatTime(String iso) {
-    try {
-      final dt = DateTime.parse(iso).toLocal();
-      return '${dt.hour.toString().padLeft(2, '0')}:'
-          '${dt.minute.toString().padLeft(2, '0')}:'
-          '${dt.second.toString().padLeft(2, '0')}';
-    } catch (_) {
-      return iso;
-    }
-  }
-}
-
-class _EventDot extends StatelessWidget {
-  const _EventDot({required this.eventType});
-  final String eventType;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 8,
-      height: 8,
-      margin: const EdgeInsets.only(top: 5),
-      decoration: BoxDecoration(
-        color: _eventColor(eventType),
-        shape: BoxShape.circle,
-      ),
-    );
-  }
-}
-
-Color _eventColor(String type) {
-  switch (type) {
-    case 'session_started':
-      return Colors.blue;
-    case 'session_status_changed':
-      return Colors.lightBlue;
-    case 'current_action_changed':
-      return Colors.amber;
-    case 'plan_updated':
-      return Colors.cyan;
-    case 'command_started':
-      return Colors.orange;
-    case 'command_completed':
-      return Colors.teal;
-    case 'file_changed':
-      return Colors.indigo;
-    case 'decision_required':
-      return Colors.deepOrange;
-    case 'agent_message':
-      return Colors.grey;
-    case 'session_completed':
-      return Colors.green;
-    case 'session_failed':
-      return Colors.red;
-    case 'test_progress':
-      return Colors.purple;
-    default:
-      return Colors.blueGrey;
-  }
-}
-
-Color _statusColor(String status) {
-  switch (status) {
-    case 'running':
-      return Colors.blue;
-    case 'completed':
-      return Colors.green;
-    case 'failed':
-      return Colors.red;
-    case 'paused':
-      return Colors.amber;
-    default:
-      return Colors.grey;
   }
 }

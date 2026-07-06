@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/api_client.dart';
-import '../../core/realtime/event_stream.dart';
+import '../../core/theme/status_colors.dart';
 import 'session_detail_screen.dart';
 
 /// Command screen — the operational overview.
@@ -28,9 +28,6 @@ class _CommandScreenState extends ConsumerState<CommandScreen> {
   void initState() {
     super.initState();
     _refresh();
-    // Poll every 3 seconds so new sessions appear without manual refresh.
-    // (Phase 4 will replace this with a WS subscription to a global
-    // "all sessions" stream.)
     _refreshTimer = Timer.periodic(const Duration(seconds: 3), (_) => _refresh());
   }
 
@@ -99,7 +96,7 @@ class _CommandScreenState extends ConsumerState<CommandScreen> {
       return _EmptyState(onRetry: _refresh);
     }
     return ListView.builder(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(12),
       itemCount: sessions.length,
       itemBuilder: (context, i) => _SessionCard(
         summary: sessions[i],
@@ -117,6 +114,8 @@ class _CommandScreenState extends ConsumerState<CommandScreen> {
   }
 }
 
+// ─── Session Card ────────────────────────────────────────────
+
 class _SessionCard extends StatelessWidget {
   const _SessionCard({required this.summary, required this.onTap});
   final SessionSummary summary;
@@ -124,106 +123,153 @@ class _SessionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final statusColor = _statusColor(summary.status);
+    final color = statusColor(summary.status);
+    final isFailed = summary.status == 'failed';
+    final isCompleted = summary.status == 'completed';
+    final isRunning = summary.status == 'running';
+
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
+      color: isFailed
+          ? Colors.red.withValues(alpha: 0.04)
+          : isCompleted
+              ? Colors.green.withValues(alpha: 0.03)
+              : null,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: Padding(
           padding: const EdgeInsets.all(14),
-          child: Row(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _StatusDot(color: statusColor, status: summary.status),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
+              // Top row: status dot + session ID + status chip
+              Row(
+                children: [
+                  _StatusDot(color: color, pulsing: isRunning),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
                       summary.sessionId,
                       style: const TextStyle(
                         fontSize: 15,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _subtitle(),
-                      style: Theme.of(context).textTheme.bodySmall,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      children: [
-                        _Chip(
-                          label: summary.status.toUpperCase(),
-                          color: statusColor,
-                        ),
-                        _Chip(
-                          label: '${summary.eventCount} events',
-                          color: Colors.grey,
-                        ),
-                        if (summary.command != null)
-                          _Chip(
-                            label: _truncate(summary.command!, 24),
-                            color: Colors.indigo,
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
+                  ),
+                  _StatusChip(color: color, label: statusLabel(summary.status)),
+                ],
               ),
-              const Icon(Icons.chevron_right, color: Colors.grey),
+              const SizedBox(height: 8),
+              // Subtitle: bridge + last update
+              Row(
+                children: [
+                  Icon(Icons.router,
+                      size: 13,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant),
+                  const SizedBox(width: 4),
+                  Text(
+                    summary.bridgeId,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontFamily: 'monospace',
+                    ),
+                  ),
+                  const Spacer(),
+                  if (summary.updatedAt != null)
+                    Text(
+                      formatTime(summary.updatedAt!),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              // Body: current action or command
+              if (summary.failureReason != null)
+                _InfoLine(
+                  icon: Icons.error_outline,
+                  color: Colors.red.shade300,
+                  text: summary.failureReason!,
+                )
+              else if (summary.currentAction != null)
+                _InfoLine(
+                  icon: Icons.play_circle_outline,
+                  color: Colors.amber.shade300,
+                  text: summary.currentAction!,
+                )
+              else if (summary.command != null)
+                _InfoLine(
+                  icon: Icons.terminal,
+                  color: Colors.orange.shade300,
+                  text: summary.command!,
+                  monospace: true,
+                )
+              else
+                _InfoLine(
+                  icon: Icons.hourglass_empty,
+                  color: Colors.grey,
+                  text: 'No action yet',
+                  italic: true,
+                ),
+              const SizedBox(height: 10),
+              // Chips: event count, command, exit code
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  _MiniChip(
+                    label: '${summary.eventCount} events',
+                    icon: Icons.history,
+                  ),
+                  if (summary.latestEventType != null)
+                    _MiniChip(
+                      label: summary.latestEventType!,
+                      color: eventTypeColor(summary.latestEventType!),
+                    ),
+                  if (summary.exitCode != null)
+                    _MiniChip(
+                      label: 'exit ${summary.exitCode}',
+                      color: summary.exitCode == 0 ? Colors.green : Colors.red,
+                      monospace: true,
+                    ),
+                  if (summary.model != null && summary.model!.isNotEmpty)
+                    _MiniChip(
+                      label: summary.model!,
+                      icon: Icons.memory,
+                    ),
+                ],
+              ),
             ],
           ),
         ),
       ),
     );
   }
-
-  String _subtitle() {
-    final parts = <String>[];
-    parts.add('bridge: ${summary.bridgeId}');
-    if (summary.latestEventType != null) {
-      parts.add('last: ${summary.latestEventType}');
-    }
-    if (summary.failureReason != null) {
-      parts.add('⚠ ${summary.failureReason}');
-    } else if (summary.currentAction != null) {
-      parts.add(summary.currentAction!);
-    }
-    return parts.join(' · ');
-  }
-
-  String _truncate(String s, int max) =>
-      s.length <= max ? s : '${s.substring(0, max)}…';
 }
 
 class _StatusDot extends StatelessWidget {
-  const _StatusDot({required this.color, required this.status});
+  const _StatusDot({required this.color, required this.pulsing});
   final Color color;
-  final String status;
+  final bool pulsing;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: 12,
       height: 12,
-      margin: const EdgeInsets.only(top: 4),
       decoration: BoxDecoration(
         color: color,
         shape: BoxShape.circle,
-        boxShadow: status == 'running'
+        boxShadow: pulsing
             ? [
                 BoxShadow(
-                  color: color.withValues(alpha: 0.4),
-                  blurRadius: 8,
-                  spreadRadius: 1,
+                  color: color.withValues(alpha: 0.5),
+                  blurRadius: 10,
+                  spreadRadius: 2,
                 ),
               ]
             : null,
@@ -232,17 +278,17 @@ class _StatusDot extends StatelessWidget {
   }
 }
 
-class _Chip extends StatelessWidget {
-  const _Chip({required this.label, required this.color});
-  final String label;
+class _StatusChip extends StatelessWidget {
+  const _StatusChip({required this.color, required this.label});
   final Color color;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.15),
+        color: color.withValues(alpha: 0.18),
         borderRadius: BorderRadius.circular(6),
         border: Border.all(color: color.withValues(alpha: 0.4)),
       ),
@@ -250,14 +296,97 @@ class _Chip extends StatelessWidget {
         label,
         style: TextStyle(
           color: color,
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.3,
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.5,
         ),
       ),
     );
   }
 }
+
+class _InfoLine extends StatelessWidget {
+  const _InfoLine({
+    required this.icon,
+    required this.color,
+    required this.text,
+    this.monospace = false,
+    this.italic = false,
+  });
+  final IconData icon;
+  final Color color;
+  final String text;
+  final bool monospace;
+  final bool italic;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 14, color: color),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            text,
+            style: TextStyle(
+              fontSize: 13,
+              fontFamily: monospace ? 'monospace' : null,
+              fontStyle: italic ? FontStyle.italic : null,
+            ),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _MiniChip extends StatelessWidget {
+  const _MiniChip({
+    required this.label,
+    this.color,
+    this.icon,
+    this.monospace = false,
+  });
+  final String label;
+  final Color? color;
+  final IconData? icon;
+  final bool monospace;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = color ?? Theme.of(context).colorScheme.onSurfaceVariant;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: c.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(5),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 11, color: c),
+            const SizedBox(width: 3),
+          ],
+          Text(
+            label,
+            style: TextStyle(
+              color: c,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              fontFamily: monospace ? 'monospace' : null,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─── Empty / Error states ────────────────────────────────────
 
 class _EmptyState extends StatelessWidget {
   const _EmptyState({required this.onRetry});
@@ -348,20 +477,5 @@ class _ErrorState extends StatelessWidget {
         ),
       ],
     );
-  }
-}
-
-Color _statusColor(String status) {
-  switch (status) {
-    case 'running':
-      return Colors.blue;
-    case 'completed':
-      return Colors.green;
-    case 'failed':
-      return Colors.red;
-    case 'paused':
-      return Colors.amber;
-    default:
-      return Colors.grey;
   }
 }
