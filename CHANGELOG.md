@@ -7,7 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added — Phase 12 MVP Beta Release
+### Phase 13A — Full Codebase Re-Audit, Cleanup, and Professionalization
+
+- **Audit document** (`docs/PHASE_13A_CODEBASE_REAUDIT.md`): full
+  repository audit with findings table, severity ratings, actions taken,
+  deferred items, and final risk assessment.
+- **Removed 5 unused Dart files**: `agent_live_view.dart`,
+  `sessions_screen.dart`, `decision_centre_screen.dart`,
+  `auth_controller.dart`, `local_database.dart` — all were empty
+  Phase 1 scaffolding placeholders with no imports.
+- **Removed `ioredis` dependency** from `services/api/package.json` —
+  unused (no import anywhere in the codebase).
+- **Removed 11 unused Flutter dependencies** from `pubspec.yaml`:
+  `freezed`, `freezed_annotation`, `drift`, `drift_dev`,
+  `sqlite3_flutter_libs`, `flutter_secure_storage`, `go_router`, `uuid`,
+  `json_annotation`, `json_serializable`, `build_runner` — none imported
+  in `lib/`. Reduced from 108 to 69 pub packages.
+- **Fixed settings_screen.dart**: replaced hardcoded `http://localhost:3000`
+  duplicate with `AppConfig.apiBaseUrl` (single source of truth).
+- **Verified**: no TODO/FIXME/HACK in source code. No dead code remaining.
+  No misleading fake/simulated behavior. No unused dependencies.
+  All known limitations documented. Secret scan passes.
+
+### Phase 12 MVP Beta Release (prior)
 
 - **MVP scope document** (`docs/MVP_SCOPE.md`): what's included and
   excluded in the MVP beta, with safety boundaries.

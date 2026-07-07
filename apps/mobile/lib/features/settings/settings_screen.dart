@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/config.dart';
+
 /// Settings + About screen.
 ///
 /// Shows app identity, version, disclaimer, and configuration info.
@@ -232,11 +234,7 @@ class SettingsScreen extends StatelessWidget {
   }
 
   String get _apiBaseUrl {
-    // Read from the same source as AppConfig.
-    return const String.fromEnvironment(
-      'API_BASE_URL',
-      defaultValue: 'http://localhost:3000',
-    );
+    return AppConfig.apiBaseUrl;
   }
 
   String get _platformInfo {
