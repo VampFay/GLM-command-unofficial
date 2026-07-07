@@ -7,7 +7,50 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added — Phase 11 Performance & Reliability Pass
+### Added — Phase 12 MVP Beta Release
+
+- **MVP scope document** (`docs/MVP_SCOPE.md`): what's included and
+  excluded in the MVP beta, with safety boundaries.
+- **Beta tester guide** (`docs/BETA_TESTER_GUIDE.md`): what GLM Command
+  is, what testers need, setup flows (hosted + local), 8 test cases,
+  feedback template.
+- **Backend deployment guide** (`docs/BETA_BACKEND_DEPLOYMENT.md`): VPS,
+  Render/Fly/Railway, Docker Compose options. Env vars, migration
+  commands, health checks, security checklist, backup notes, TLS
+  requirement, firewall notes, token rotation.
+- **Demo script** (`docs/DEMO_SCRIPT.md`): 5-minute demo with exact
+  commands for each step.
+- **Screenshot checklist** (`docs/SCREENSHOT_CHECKLIST.md`): 10
+  screenshot targets + Play Store notes (no secrets, no private code).
+- **Release notes** (`docs/RELEASE_NOTES_v0.1.0.md`): v0.1.0-beta.1
+  highlights, installation, requirements, known limitations, security
+  notes, feedback instructions.
+- **Release process** (`docs/RELEASE_PROCESS.md`): pre-release checks,
+  versioning, tagging, Android release, rollback plan.
+- **GitHub release checklist** (`docs/GITHUB_RELEASE_CHECKLIST.md`):
+  step-by-step for creating the GitHub release.
+- **Issue templates** (`.github/ISSUE_TEMPLATE/`): bug_report.md,
+  beta_feedback.md, security_report.md (private disclosure).
+- **Pull request template** (`.github/pull_request_template.md`):
+  summary, testing, security impact, checklist (no secrets, no remote
+  shell, no fake Z.ai sync, tests pass, docs updated).
+- **Preflight script** (`scripts/release/preflight.sh`): runs secret
+  scan + TS pipeline + Rust pipeline + Flutter analyze/test. Exits
+  non-zero on any failure. STRICT_FLUTTER=1 to fail on missing Flutter.
+- **Phase 12 docs** (`docs/PHASE_12_MVP_BETA_RELEASE.md`).
+
+### Version alignment
+
+All components at `0.1.0`:
+
+- Root package.json: 0.1.0
+- Mobile pubspec.yaml: 0.1.0+1
+- Bridge Cargo.toml: 0.1.0 (workspace)
+- API package.json: 0.1.0
+
+Beta tag: `v0.1.0-beta.1`
+
+### Added — Phase 11 Performance & Reliability (prior)
 
 - **Session list pagination**: `GET /v1/sessions?limit=50&offset=0`.
   Default limit 50, max 200. Returns `totalCount`, `count`, `limit`,

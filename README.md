@@ -12,7 +12,7 @@ Start an agent on your laptop. Leave. From your phone: see what it's doing, resp
 
 ## Status
 
-**Phase 11 done** — Performance & reliability: session list pagination, event timeline pagination with afterSequence, health/readiness store check, mobile rendering verified. See [`docs/PHASE_11_PERFORMANCE_RELIABILITY.md`](docs/PHASE_11_PERFORMANCE_RELIABILITY.md).
+**Phase 12 done** — MVP Beta Release: tester docs, deployment guide, demo script, release notes, issue templates, preflight script, GitHub release checklist. Ready for closed beta. See [`docs/PHASE_12_MVP_BETA_RELEASE.md`](docs/PHASE_12_MVP_BETA_RELEASE.md).
 
 | Phase | Goal                                                         | Status                              |
 | ----- | ------------------------------------------------------------ | ----------------------------------- |
