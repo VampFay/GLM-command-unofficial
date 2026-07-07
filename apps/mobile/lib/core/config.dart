@@ -13,7 +13,6 @@ class AppConfig {
   );
 
   /// Demo session ID the Command screen subscribes to in Phase 0.5.
-  static const String demoSessionId = 'demo-session';
 
   /// Optional API token for BETA_API_TOKEN authentication.
   /// Set via `--dart-define=API_TOKEN=...`. If empty, no Authorization

@@ -7,7 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Phase 13A — Full Codebase Re-Audit, Cleanup, and Professionalization
+### Phase 13B — Persona-Based Beta Testing
+
+- **18 simulated personas** evaluated GLM Command across 4 categories
+  (technical, normal users, sports archetypes, additional).
+- **13 smoke test scenarios executed** against the real running API +
+  Bridge: health, readiness, success command, fail command, many lines
+  (150 events), decision centre (submit + duplicate), bridge poll,
+  Z.ai without key (503), token mode (no/wrong/correct + health bypass),
+  token not leaked, buffer + flush, session pagination, event pagination.
+- **6 detailed persona reports** created under
+  `docs/beta-persona-tests/persona-reports/`.
+- **7 summary documents**: test plan, persona matrix, results summary,
+  bug reports, UX friction log, release blockers, tester onboarding
+  feedback.
+- **11 issues found**: 0 blocker, 1 high, 4 medium, 3 low, 3 polish.
+- **Fixes applied**: removed unused `demoSessionId` from config.dart
+  (M-1), fixed README GLM-4.6 → GLM-5.2 (M-4).
+- **Smoke test script** (`scripts/beta/run-persona-smoke.sh`): runs a
+  standard beta smoke suite with optional API token support.
+- **Final recommendation**: TAG NOW. No blockers. Repo ready for
+  v0.1.0-beta.1.
+
+### Phase 13A — Full Codebase Re-Audit (prior)
 
 - **Audit document** (`docs/PHASE_13A_CODEBASE_REAUDIT.md`): full
   repository audit with findings table, severity ratings, actions taken,
