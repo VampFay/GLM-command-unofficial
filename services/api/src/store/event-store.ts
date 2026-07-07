@@ -32,11 +32,19 @@ export interface IngestResult {
 export interface EventStore extends EventEmitter {
   ingest(event: AgentEvent): Promise<IngestResult>;
   listBySession(sessionId: string): Promise<AgentEvent[]>;
+  listBySessionPaginated(
+    sessionId: string,
+    opts: { afterSequence?: number; limit: number; offset: number },
+  ): Promise<{ events: AgentEvent[]; totalCount: number }>;
   getByEventId(bridgeId: string, eventId: string): Promise<AgentEvent | undefined>;
   clear(): Promise<void>;
   size(): Promise<number>;
   listSessionIds(): Promise<string[]>;
   listAllSessions(): Promise<Map<string, AgentEvent[]>>;
+  listSessionSummariesPaginated(opts: {
+    limit: number;
+    offset: number;
+  }): Promise<{ summaries: import('./session-summary.js').SessionSummary[]; totalCount: number }>;
   /** Human-readable kind for logging. */
   readonly kind: 'memory' | 'postgres';
 }
@@ -114,6 +122,34 @@ export class InMemoryEventStore extends EventEmitter implements EventStore {
       );
     }
     return out;
+  }
+
+  async listBySessionPaginated(
+    sessionId: string,
+    opts: { afterSequence?: number; limit: number; offset: number },
+  ): Promise<{ events: AgentEvent[]; totalCount: number }> {
+    const all = this.eventsBySession.get(sessionId) ?? [];
+    const totalCount = all.length;
+    let filtered = [...all].sort((a, b) => a.sequence - b.sequence);
+    if (opts.afterSequence !== undefined) {
+      filtered = filtered.filter((e) => e.sequence > opts.afterSequence!);
+    }
+    const start = opts.offset;
+    const end = start + opts.limit;
+    return { events: filtered.slice(start, end), totalCount };
+  }
+
+  async listSessionSummariesPaginated(opts: {
+    limit: number;
+    offset: number;
+  }): Promise<{ summaries: import('./session-summary.js').SessionSummary[]; totalCount: number }> {
+    const { deriveAllSessionSummaries } = await import('./session-summary.js');
+    const all = deriveAllSessionSummaries(await this.listAllSessions());
+    const totalCount = all.length;
+    return {
+      summaries: all.slice(opts.offset, opts.offset + opts.limit),
+      totalCount,
+    };
   }
 }
 

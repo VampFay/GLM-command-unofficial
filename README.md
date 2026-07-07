@@ -12,7 +12,7 @@ Start an agent on your laptop. Leave. From your phone: see what it's doing, resp
 
 ## Status
 
-**Phase 10 done** — Security audit, threat model, BETA_API_TOKEN, secret scanning, redaction. See [`docs/PHASE_10_SECURITY_AUDIT.md`](docs/PHASE_10_SECURITY_AUDIT.md), [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md), [`docs/SECURITY_HARDENING.md`](docs/SECURITY_HARDENING.md).
+**Phase 11 done** — Performance & reliability: session list pagination, event timeline pagination with afterSequence, health/readiness store check, mobile rendering verified. See [`docs/PHASE_11_PERFORMANCE_RELIABILITY.md`](docs/PHASE_11_PERFORMANCE_RELIABILITY.md).
 
 | Phase | Goal                                                         | Status                              |
 | ----- | ------------------------------------------------------------ | ----------------------------------- |

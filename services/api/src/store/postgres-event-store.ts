@@ -159,6 +159,62 @@ export class PostgresEventStore extends EventEmitter implements EventStore {
   async close(): Promise<void> {
     await this.pool.end();
   }
+
+  async listBySessionPaginated(
+    sessionId: string,
+    opts: { afterSequence?: number; limit: number; offset: number },
+  ): Promise<{ events: AgentEvent[]; totalCount: number }> {
+    // Count total events for this session (for pagination metadata).
+    const countRows = await this.db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(agentEvents)
+      .where(eq(agentEvents.sessionId, sessionId));
+    const totalCount = countRows[0]?.count ?? 0;
+
+    // Build query with optional afterSequence filter.
+    let query = this.db
+      .select()
+      .from(agentEvents)
+      .where(eq(agentEvents.sessionId, sessionId))
+      .orderBy(agentEvents.sequence)
+      .limit(opts.limit)
+      .offset(opts.offset) as unknown as { where: unknown };
+
+    if (opts.afterSequence !== undefined) {
+      query = this.db
+        .select()
+        .from(agentEvents)
+        .where(
+          and(
+            eq(agentEvents.sessionId, sessionId),
+            sql`${agentEvents.sequence} > ${opts.afterSequence}`,
+          ),
+        )
+        .orderBy(agentEvents.sequence)
+        .limit(opts.limit)
+        .offset(opts.offset) as unknown as { where: unknown };
+    }
+
+    const rows = await (query as unknown as Promise<(typeof agentEvents.$inferSelect)[]>).then(
+      (r) => r,
+    );
+    return { events: rows.map(rowToEvent), totalCount };
+  }
+
+  async listSessionSummariesPaginated(opts: {
+    limit: number;
+    offset: number;
+  }): Promise<{ summaries: import('./session-summary.js').SessionSummary[]; totalCount: number }> {
+    const { deriveAllSessionSummaries } = await import('./session-summary.js');
+    // For Postgres, listAllSessions loads everything. Phase 11 pagination
+    // applies on top of the derived summaries to limit response size.
+    // Future: replace with a DISTINCT ON query for the latest event per session.
+    const all = deriveAllSessionSummaries(await this.listAllSessions());
+    return {
+      summaries: all.slice(opts.offset, opts.offset + opts.limit),
+      totalCount: all.length,
+    };
+  }
 }
 
 // ─── Row ↔ Event mapping ─────────────────────────────────────

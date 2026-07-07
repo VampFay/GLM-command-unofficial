@@ -7,7 +7,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added — Phase 10 Security Audit, Threat Model, and Hardening
+### Added — Phase 11 Performance & Reliability Pass
+
+- **Session list pagination**: `GET /v1/sessions?limit=50&offset=0`.
+  Default limit 50, max 200. Returns `totalCount`, `count`, `limit`,
+  `offset`. Both InMemoryEventStore and PostgresEventStore support
+  `listSessionSummariesPaginated()`.
+- **Event timeline pagination**: `GET /v1/sessions/:sessionId/events?limit=200&offset=0&afterSequence=123`.
+  Default limit 200, max 1000. `afterSequence` filters `sequence > N`
+  for incremental fetch after WS reconnect. Returns `totalCount`,
+  `count`, `limit`, `offset`, `afterSequence`. Both stores support
+  `listBySessionPaginated()`.
+- **Health/readiness**: `GET /health/ready` now checks store
+  connectivity via `eventStore.size()`. Returns 503 if store is
+  unreachable.
+- **12 pagination tests** (`tests/pagination.test.ts`): session list
+  pagination (default, limit+offset, reject >200, reject <1, reject
+  negative offset), event timeline pagination (no params, limit,
+  afterSequence, afterSequence+limit, reject >1000, beyond last event),
+  health/ready store check.
+- **Phase 11 docs** (`docs/PHASE_11_PERFORMANCE_RELIABILITY.md`):
+  current bottlenecks, expected MVP load, what was fixed, what remains
+  future work, verification results.
+- **Mobile rendering verified**: `ListView.builder` used for session
+  list + event timeline. Terminal output capped at 100 lines. Duplicate
+  events handled by eventId dedup. Events sorted by sequence.
+  `flutter analyze`: No issues found.
+
+### Performance improvements
+
+- Session list response size limited by pagination (default 50 sessions)
+- Event timeline response size limited by pagination (default 200 events)
+- `afterSequence` enables efficient incremental fetch without re-downloading
+  the entire timeline after a WS reconnect
+
+### Known remaining bottlenecks (documented in Phase 11 docs)
+
+1. `listAllSessions()` in Postgres loads all events into memory
+2. `listSessionSummariesPaginated()` derives all summaries then slices
+3. Per-connection EventEmitter listener (O(N) per event for N subscribers)
+4. JSONL buffer flush loads all events into memory
+5. Mobile holds all events in `_eventsById` Map
+
+### Added — Phase 10 Security Audit (prior)
 
 - **Threat model** (`docs/THREAT_MODEL.md`): system overview, trust
   boundaries, assets, threats (critical/high/medium/low), mitigations,
