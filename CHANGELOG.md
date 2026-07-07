@@ -7,7 +7,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added — Phase 9 Android Beta Packaging
+### Added — Phase 10 Security Audit, Threat Model, and Hardening
+
+- **Threat model** (`docs/THREAT_MODEL.md`): system overview, trust
+  boundaries, assets, threats (critical/high/medium/low), mitigations,
+  remaining risks, and recommended future controls.
+- **Security hardening guide** (`docs/SECURITY_HARDENING.md`): local dev
+  - hosted beta guidance, env vars, Z.ai key handling, Postgres
+    hardening, Android release hardening, Bridge buffer, logging policy,
+    prompt privacy, incident response.
+- **Secret redaction utilities** (`services/api/src/security/redact.ts`):
+  redactBearerToken, redactUrlCredentials, sanitizeError, redactSecrets.
+  10 tests.
+- **BETA_API_TOKEN** (`services/api/src/security/beta-token-auth.ts`):
+  optional shared-secret beta gate. When set, protected endpoints
+  require `Authorization: Bearer <token>`. Health endpoints always
+  open. Token read from env at request time (not cached in config
+  singleton). 7 tests.
+- **Bridge --api-token flag** (global, env `GLM_COMMAND_API_TOKEN`):
+  all API-calling commands (run, emit-test-event, flush-buffer,
+  poll-decisions) send `Authorization: Bearer <token>` when configured.
+  HttpEventSender::with_token() added.
+- **Mobile API_TOKEN** (`--dart-define=API_TOKEN=...`): ApiClient
+  attaches Authorization header when token is non-empty.
+- **Secret scan script** (`scripts/security/check-secrets.sh`): scans
+  for GitHub PATs, API keys, Bearer tokens, PEM keys, passwords,
+  DATABASE_URL credentials, JWT secrets. Excludes .env.example + lock
+  files. Passes clean.
+- **Phase 10 docs** (`docs/PHASE_10_SECURITY_AUDIT.md`).
+- **.env.example**: added BETA_API_TOKEN.
+
+### Security audit results
+
+- Android: only INTERNET + ACCESS_NETWORK_STATE, HTTPS-only release,
+  keystores gitignored, no ZAI_API_KEY in mobile.
+- Bridge: only local commands executed, no remote command path,
+  decision poll read-only, token not logged.
+- API: 1 MiB body limit, ZAI_API_KEY backend-only, provider errors
+  sanitized, decision freeText bounded, schema validation, idempotency,
+  optional BETA_API_TOKEN.
+- Remaining risks: no auth, no rate limiting, no per-device identity,
+  event log stores sensitive data, no encryption at rest.
+
+### Added — Phase 9 Android Beta Packaging (prior)
 
 - **Android project structure** (`apps/mobile/android/`): settings.gradle.kts,
   build.gradle.kts, app/build.gradle.kts, AndroidManifest.xml,

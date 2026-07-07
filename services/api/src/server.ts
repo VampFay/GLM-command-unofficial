@@ -29,6 +29,7 @@ import { registerRealtimeHandlers } from './ws/realtime.js';
 import { config } from './config.js';
 import { providerRegistry } from './providers/registry.js';
 import { closeStores, eventStore } from './store/index.js';
+import { registerBetaTokenAuth } from './security/beta-token-auth.js';
 
 /**
  * Run raw SQL migrations from db/migrations/*.sql. Idempotent — tracks
@@ -115,6 +116,9 @@ async function buildServer(): Promise<FastifyInstance> {
       maxPayload: 1_048_576,
     },
   });
+
+  // Beta token auth — no-op if BETA_API_TOKEN is not set.
+  registerBetaTokenAuth(app);
 
   app.decorate('providerRegistry', providerRegistry);
   app.decorate('eventStore', eventStore);

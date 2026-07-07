@@ -15,7 +15,11 @@ class ApiClient {
             baseUrl: AppConfig.apiBaseUrl,
             connectTimeout: const Duration(seconds: 5),
             receiveTimeout: const Duration(seconds: 30),
-            headers: {'Content-Type': 'application/json'},
+            headers: {
+              'Content-Type': 'application/json',
+              if (AppConfig.apiToken.isNotEmpty)
+                'Authorization': 'Bearer ${AppConfig.apiToken}',
+            },
           ),
         );
 

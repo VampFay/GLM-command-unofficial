@@ -33,10 +33,16 @@ pub enum SendResult {
 pub struct HttpEventSender {
     client: reqwest::Client,
     endpoint: Url,
+    api_token: Option<String>,
 }
 
 impl HttpEventSender {
     pub fn new(api_base_url: Url) -> Self {
+        Self::with_token(api_base_url, None)
+    }
+
+    /// Create a sender with an optional API token (for BETA_API_TOKEN auth).
+    pub fn with_token(api_base_url: Url, api_token: Option<String>) -> Self {
         let endpoint = api_base_url
             .join("/v1/bridge/events")
             .unwrap_or_else(|_| api_base_url.clone());
@@ -44,7 +50,11 @@ impl HttpEventSender {
             .timeout(Duration::from_secs(10))
             .build()
             .expect("reqwest client builds");
-        Self { client, endpoint }
+        Self {
+            client,
+            endpoint,
+            api_token,
+        }
     }
 
     /// Send a single event with bounded retry. Never blocks forever —
@@ -75,13 +85,11 @@ impl HttpEventSender {
     }
 
     async fn try_send(&self, event: &AgentEvent) -> SendResult {
-        let resp = match self
-            .client
-            .post(self.endpoint.as_str())
-            .json(event)
-            .send()
-            .await
-        {
+        let mut req = self.client.post(self.endpoint.as_str()).json(event);
+        if let Some(ref token) = self.api_token {
+            req = req.header("Authorization", format!("Bearer {token}"));
+        }
+        let resp = match req.send().await {
             Ok(r) => r,
             Err(e) => {
                 return SendResult::Buffered(format!("network error: {e}"));

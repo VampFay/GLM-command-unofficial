@@ -45,6 +45,7 @@ pub struct EmitTestEventArgs {
     pub bridge_id: String,
     pub event_type: EmitEventType,
     pub sequence: u64,
+    pub api_token: Option<String>,
 }
 
 /// All 12 AgentEvent types the bridge can emit for testing.
@@ -172,9 +173,11 @@ pub async fn emit_test_event(args: EmitTestEventArgs) -> Result<()> {
         .timeout(std::time::Duration::from_secs(10))
         .build()?;
 
-    let resp = client
-        .post(endpoint.as_str())
-        .json(&event)
+    let mut req = client.post(endpoint.as_str()).json(&event);
+    if let Some(ref token) = args.api_token {
+        req = req.header("Authorization", format!("Bearer {token}"));
+    }
+    let resp = req
         .send()
         .await
         .with_context(|| format!("failed to POST event to {endpoint}"))?;

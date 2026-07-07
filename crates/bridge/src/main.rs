@@ -32,6 +32,13 @@ struct Cli {
     #[arg(long, global = true, env = "GLM_BRIDGE_DEV")]
     dev: bool,
 
+    /// API token for BETA_API_TOKEN authentication. Sent as
+    /// `Authorization: Bearer <token>`. Optional — only needed when
+    /// the API has BETA_API_TOKEN configured.
+    /// Also readable via GLM_COMMAND_API_TOKEN env var.
+    #[arg(long, global = true, env = "GLM_COMMAND_API_TOKEN")]
+    api_token: Option<String>,
+
     #[command(subcommand)]
     command: Command,
 }
@@ -198,11 +205,12 @@ async fn main() -> Result<()> {
                 bridge_id,
                 session_id,
                 command,
+                api_token: cli.api_token,
             })
             .await
         }
         Command::FlushBuffer { api_url, bridge_id } => {
-            let sender = bridge::HttpEventSender::new(api_url);
+            let sender = bridge::HttpEventSender::with_token(api_url, cli.api_token.clone());
             let buffer = bridge::buffer::JsonlBuffer::default_path();
             println!("Flushing buffered events for bridge_id={bridge_id}…");
             let stats = buffer.flush_to_sender(&sender).await?;
@@ -228,6 +236,7 @@ async fn main() -> Result<()> {
                 api_url,
                 bridge_id,
                 session_id,
+                api_token: cli.api_token,
             })
             .await
         }
@@ -244,6 +253,7 @@ async fn main() -> Result<()> {
                 bridge_id,
                 event_type: event_type.into(),
                 sequence,
+                api_token: cli.api_token,
             })
             .await
         }

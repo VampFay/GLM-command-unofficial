@@ -40,6 +40,7 @@ pub struct RunArgs {
     pub bridge_id: String,
     pub session_id: String,
     pub command: Vec<String>,
+    pub api_token: Option<String>,
 }
 
 /// Maximum output captured for the preview field in command_completed.
@@ -53,7 +54,7 @@ pub async fn run_command(args: RunArgs) -> Result<()> {
         anyhow::bail!("no command specified — pass a command after `--`");
     }
 
-    let sender = HttpEventSender::new(args.api_url.clone());
+    let sender = HttpEventSender::with_token(args.api_url.clone(), args.api_token.clone());
     let buffer = JsonlBuffer::default_path();
 
     // 1. Best-effort buffer flush.
@@ -411,6 +412,7 @@ mod tests {
             bridge_id: "brg".to_string(),
             session_id: "ses".to_string(),
             command: vec![],
+            api_token: None,
         };
         let result = run_command(args).await;
         assert!(result.is_err());
@@ -427,6 +429,7 @@ mod tests {
             bridge_id: "brg_test".to_string(),
             session_id: "ses_test_success".to_string(),
             command: vec!["sh".to_string(), "-c".to_string(), "echo hello".to_string()],
+            api_token: None,
         };
         // We don't have an API running, so events will be buffered.
         // The function should still complete successfully (the command ran).
@@ -445,6 +448,7 @@ mod tests {
             bridge_id: "brg_test".to_string(),
             session_id: "ses_test_fail".to_string(),
             command: vec!["sh".to_string(), "-c".to_string(), "exit 7".to_string()],
+            api_token: None,
         };
         let result = run_command(args).await;
         // The function should still succeed (the command ran, we just

@@ -73,6 +73,9 @@ export const config = {
   zaiDefaultModel: optional('ZAI_MODEL', optional('ZAI_DEFAULT_MODEL', 'glm-5.2')) ?? 'glm-5.2',
   zaiTimeoutMs: integer('ZAI_TIMEOUT_MS', 120_000),
   zaiStreamingEnabled: optional('ZAI_STREAMING_ENABLED', 'true') !== 'false',
+
+  // BETA_API_TOKEN is read dynamically by security/beta-token-auth.ts
+  // to support test-time env var changes without reloading the module.
 } as const;
 
 export type Config = typeof config;

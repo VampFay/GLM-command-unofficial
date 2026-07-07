@@ -13,6 +13,7 @@ pub struct PollDecisionsArgs {
     pub api_url: Url,
     pub bridge_id: String,
     pub session_id: String,
+    pub api_token: Option<String>,
 }
 
 /// A decision response as returned by the API.
@@ -58,8 +59,11 @@ pub async fn poll_decisions(args: PollDecisionsArgs) -> Result<()> {
         .timeout(std::time::Duration::from_secs(10))
         .build()?;
 
-    let resp = client
-        .get(endpoint.as_str())
+    let mut req = client.get(endpoint.as_str());
+    if let Some(ref token) = args.api_token {
+        req = req.header("Authorization", format!("Bearer {token}"));
+    }
+    let resp = req
         .send()
         .await
         .with_context(|| format!("failed to GET {endpoint}"))?;
