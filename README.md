@@ -12,9 +12,7 @@ Start an agent on your laptop. Leave. From your phone: see what it's doing, resp
 
 ## Status
 
-**Phase 13A done** — Full codebase re-audit, cleanup, and professionalization. Ready to tag v0.1.0-beta.1. See [`docs/PHASE_13A_CODEBASE_REAUDIT.md`](docs/PHASE_13A_CODEBASE_REAUDIT.md).
-
-**Phase 12 done** — MVP Beta Release: tester docs, deployment guide, demo script, release notes, issue templates, preflight script, GitHub release checklist. Ready for closed beta. See [`docs/PHASE_12_MVP_BETA_RELEASE.md`](docs/PHASE_12_MVP_BETA_RELEASE.md).
+**v0.1.0-beta.1 tagged and released.** Closed beta live. See [GitHub release](https://github.com/VampFay/GLM-command-unofficial/releases/tag/v0.1.0-beta.1).
 
 | Phase | Goal                                                         | Status                              |
 | ----- | ------------------------------------------------------------ | ----------------------------------- |
@@ -30,8 +28,10 @@ Start an agent on your laptop. Leave. From your phone: see what it's doing, resp
 | 8     | GLM-5.2 provider adapter                                     | 🟢 real Z.ai Chat Completions API   |
 | 9     | Android Beta Packaging                                       | 🟢 identity + icon + signing + docs |
 | 10    | Security audit                                               | 🟢 threat model + token + redaction |
-| 11    | Performance pass                                             | ⬜                                  |
-| 12    | MVP release (Android internal beta)                          | ⬜                                  |
+| 11    | Performance & reliability                                    | 🟢 pagination + health + verified   |
+| 12    | MVP release (Android internal beta)                          | 🟢 beta docs + preflight + templates |
+| 13A   | Codebase re-audit & cleanup                                  | 🟢 audited + dead code removed      |
+| 13B   | Persona-based beta testing                                   | 🟢 18 personas, 0 blockers          |
 
 ---
 
