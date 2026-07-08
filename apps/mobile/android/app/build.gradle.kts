@@ -6,6 +6,8 @@
 // - signingConfig reads key.properties (gitignored) for release builds
 // - networkSecurityConfig: debug allows cleartext for 10.0.2.2, release does NOT
 
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
@@ -14,7 +16,7 @@ plugins {
 }
 
 // Read signing config from key.properties (gitignored, never committed).
-val keystoreProperties = java.util.Properties()
+val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
 if (keystorePropertiesFile.exists()) {
     keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
