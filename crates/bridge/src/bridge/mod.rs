@@ -4,7 +4,7 @@
 //! - `sender`: HttpEventSender — POSTs events to the API with bounded retry.
 //! - `buffer`: JsonlBuffer — local JSONL buffer for unsent events.
 //! - `supervisor`: run_command — spawns + supervises a local child process.
-//! - `daemon`: run_daemon — simple long-running daemon (Phase 3 placeholder).
+//! - `daemon`: run_daemon — simple long-running daemon (placeholder).
 //! - `decisions`: poll_decisions — read-only fetch of decision responses.
 
 pub mod buffer;
@@ -130,7 +130,7 @@ pub async fn run(args: StartArgs) -> Result<()> {
     } else {
         info!(target: "glm-bridge", "bridge token present (len={})", args.token.as_ref().map(|t| t.len()).unwrap_or(0));
     }
-    info!(target: "glm-bridge", "Phase 3 stub — use `glm-bridge daemon` for the new daemon, or `glm-bridge run` to supervise a command");
+    info!(target: "glm-bridge", "Placeholder — use `glm-bridge daemon` for the new daemon, or `glm-bridge run` to supervise a command");
     tokio::signal::ctrl_c().await?;
     info!(target: "glm-bridge", "received Ctrl-C, exiting");
     Ok(())

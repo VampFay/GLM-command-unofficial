@@ -3,7 +3,7 @@
  *
  *   POST /v1/bridge/events   — ingest a single AgentEvent from a Bridge
  *
- * Phase 3 will add: register, revoke, /me, and the WebSocket ingestion
+ * Future phase will add: register, revoke, /me, and the WebSocket ingestion
  * endpoint. Phase 0.5 only needs the HTTP POST ingestion path.
  */
 
@@ -56,7 +56,7 @@ export const bridgeRoutes: FastifyPluginAsync = async (app) => {
     });
   });
 
-  // ─── Phase 3 stubs below ───────────────────────────────────
+  // ─── Future work stubs below ───────────────────────────────────
 
   app.post('/register', async (_req, reply) => {
     return reply.code(501).send({

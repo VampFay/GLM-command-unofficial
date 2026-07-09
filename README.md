@@ -14,24 +14,24 @@ Start an agent on your laptop. Leave. From your phone: see what it's doing, resp
 
 **v0.1.0-beta.1 tagged and released.** Closed beta live. See [GitHub release](https://github.com/VampFay/GLM-command-unofficial/releases/tag/v0.1.0-beta.1).
 
-| Phase | Goal                                                         | Status                              |
-| ----- | ------------------------------------------------------------ | ----------------------------------- |
-| 0     | Z.ai capability matrix                                       | 🟢 audited                          |
-| 0.5   | "Hello slice" — one event end-to-end (Bridge → API → Mobile) | 🟢 done                             |
-| 1     | Monorepo + tooling + CI                                      | 🟢 scaffolded                       |
-| 2     | Agent Protocol (event schemas)                               | 🟢 all 12 types + shared fixtures   |
-| 3     | Rust Bridge (process lifecycle, event emission, reconnect)   | 🟢 run + daemon + flush-buffer      |
-| 4     | Backend ingestion (WebSocket, Postgres, Redis Pub/Sub)       | 🟢 Postgres + memory; in-process WS |
-| 5     | Flutter Command screen                                       | 🟢 session list + detail + live WS  |
-| 6     | Agent Live View                                              | 🟢 polished live view + widgets     |
-| 7     | Decision Centre                                              | 🟢 typed responses + bridge poll    |
-| 8     | GLM-5.2 provider adapter                                     | 🟢 real Z.ai Chat Completions API   |
-| 9     | Android Beta Packaging                                       | 🟢 identity + icon + signing + docs |
-| 10    | Security audit                                               | 🟢 threat model + token + redaction |
-| 11    | Performance & reliability                                    | 🟢 pagination + health + verified   |
+| Phase | Goal                                                         | Status                               |
+| ----- | ------------------------------------------------------------ | ------------------------------------ |
+| 0     | Z.ai capability matrix                                       | 🟢 audited                           |
+| 0.5   | "Hello slice" — one event end-to-end (Bridge → API → Mobile) | 🟢 done                              |
+| 1     | Monorepo + tooling + CI                                      | 🟢 scaffolded                        |
+| 2     | Agent Protocol (event schemas)                               | 🟢 all 12 types + shared fixtures    |
+| 3     | Rust Bridge (process lifecycle, event emission, reconnect)   | 🟢 run + daemon + flush-buffer       |
+| 4     | Backend ingestion (WebSocket, Postgres, Redis Pub/Sub)       | 🟢 Postgres + memory; in-process WS  |
+| 5     | Flutter Command screen                                       | 🟢 session list + detail + live WS   |
+| 6     | Agent Live View                                              | 🟢 polished live view + widgets      |
+| 7     | Decision Centre                                              | 🟢 typed responses + bridge poll     |
+| 8     | GLM-5.2 provider adapter                                     | 🟢 real Z.ai Chat Completions API    |
+| 9     | Android Beta Packaging                                       | 🟢 identity + icon + signing + docs  |
+| 10    | Security audit                                               | 🟢 threat model + token + redaction  |
+| 11    | Performance & reliability                                    | 🟢 pagination + health + verified    |
 | 12    | MVP release (Android internal beta)                          | 🟢 beta docs + preflight + templates |
-| 13A   | Codebase re-audit & cleanup                                  | 🟢 audited + dead code removed      |
-| 13B   | Persona-based beta testing                                   | 🟢 18 personas, 0 blockers          |
+| 13A   | Codebase re-audit & cleanup                                  | 🟢 audited + dead code removed       |
+| 13B   | Persona-based beta testing                                   | 🟢 18 personas, 0 blockers           |
 
 ---
 

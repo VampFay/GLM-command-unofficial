@@ -1,7 +1,7 @@
 //! GLM Command Bridge — CLI entry point.
 //!
 //! Commands:
-//!   daemon          — start the long-running daemon (Phase 3 placeholder).
+//!   daemon          — start the long-running daemon (placeholder).
 //!   run             — supervise a local command, emit lifecycle events.
 //!   flush-buffer    — send buffered events to the API.
 //!   poll-decisions  — read-only fetch of decision responses for a session.
@@ -45,7 +45,7 @@ struct Cli {
 
 #[derive(Subcommand, Debug)]
 enum Command {
-    /// Start the long-running Bridge daemon (Phase 3 placeholder).
+    /// Start the long-running Bridge daemon (placeholder).
     Daemon {
         #[arg(
             long,
