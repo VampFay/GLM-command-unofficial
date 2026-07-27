@@ -25,7 +25,6 @@ if (keystorePropertiesFile.exists()) {
 android {
     namespace = "com.vampfay.glmcommand"
     compileSdk = 34
-    ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

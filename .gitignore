@@ -81,3 +81,7 @@ key.properties
 upload-keystore.jks
 android/key.properties
 apps/mobile/android/key.properties
+
+# Android Gradle build artifacts
+**/.gradle/
+**/.cxx/
