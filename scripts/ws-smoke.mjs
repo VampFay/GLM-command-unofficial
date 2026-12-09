@@ -2,9 +2,11 @@
 // Usage: node scripts/ws-smoke.mjs
 import WebSocket from 'ws';
 import { spawnSync } from 'node:child_process';
+import path from 'node:path';
 
 const URL = 'ws://localhost:3000/v1/sessions/demo-session/stream';
-const BRIDGE_BIN = '/home/z/my-project/glm-command/target/release/glm-bridge';
+const BRIDGE_BIN =
+  process.env.BRIDGE_BIN || path.resolve(process.cwd(), 'target/release/glm-bridge');
 
 const ws = new WebSocket(URL);
 const frames = [];

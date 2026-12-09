@@ -1,5 +1,11 @@
 # GLM Command (Unofficial)
 
+[![CI](https://github.com/VampFay/glm-command/actions/workflows/ci.yml/badge.svg)](https://github.com/VampFay/glm-command/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![TypeScript](https://img.shields.io/badge/API-Fastify%20%2B%20TypeScript-3178C6?logo=typescript&logoColor=white)](services/api)
+[![Rust](https://img.shields.io/badge/Bridge-Rust-000000?logo=rust&logoColor=white)](crates/bridge)
+[![Flutter](https://img.shields.io/badge/Mobile-Flutter-02569B?logo=flutter&logoColor=white)](apps/mobile)
+
 > The mobile command centre for autonomous GLM-powered AI agents.
 
 > **Disclaimer:** This is an unofficial community project. It is not affiliated with, endorsed by, or sponsored by Z.ai or the GLM team. "GLM" is a trademark of its respective owners. This project integrates with Z.ai's public APIs only where documented; nothing here reverse-engineers, scrapes, or impersonates Z.ai's private endpoints.
@@ -12,7 +18,7 @@ Start an agent on your laptop. Leave. From your phone: see what it's doing, resp
 
 ## Status
 
-**v0.1.0-beta.1 tagged and released.** Closed beta live. See [GitHub release](https://github.com/VampFay/GLM-command-unofficial/releases/tag/v0.1.0-beta.1).
+**v0.1.0-beta.1 tagged and released.** Closed beta live. See [GitHub release](https://github.com/VampFay/glm-command/releases/tag/v0.1.0-beta.1).
 
 | Phase | Goal                                                         | Status                               |
 | ----- | ------------------------------------------------------------ | ------------------------------------ |
@@ -95,8 +101,8 @@ glm-command/
 ## Quick start
 
 ```bash
-git clone https://github.com/VampFay/GLM-command-unofficial.git
-cd GLM-command-unofficial
+git clone https://github.com/VampFay/glm-command.git
+cd glm-command
 
 pnpm install
 cp .env.example .env       # edit .env — fill DATABASE_URL, JWT_SECRET, ZAI_API_KEY
@@ -174,7 +180,7 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Summary:
 
 ## Security
 
-See [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) and [`docs/SECURITY_HARDENING.md`](docs/SECURITY_HARDENING.md). Summary:
+See [`SECURITY.md`](SECURITY.md), [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md), and [`docs/SECURITY_HARDENING.md`](docs/SECURITY_HARDENING.md). Summary:
 
 - **No raw shell** from mobile → machine. Every action is a typed protocol op (`cancelAgent`, `approveDecision`, `pauseAgent`), validated by the Bridge.
 - **Bridge tokens** are device-scoped, long-lived, revocable, separate from user JWTs.
@@ -203,6 +209,7 @@ Full threat model lives in `docs/THREAT_MODEL.md` (Phase 10).
 
 | Document                                                                           | Description                                              |
 | ---------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| [`SECURITY.md`](SECURITY.md)                                                       | Vulnerability reporting & security boundaries            |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)                                     | Component diagram, data flow, security boundaries        |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md)                                           | 8 ADRs (monorepo, Fastify, Drizzle, Rust, Flutter, etc.) |
 | [`docs/ZAI_CAPABILITY_MATRIX.md`](docs/ZAI_CAPABILITY_MATRIX.md)                   | Audited Z.ai capabilities (supported/forbidden)          |

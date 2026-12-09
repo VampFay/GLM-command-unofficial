@@ -217,7 +217,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'MIT License. Source code:\ngithub.com/VampFay/GLM-command-unofficial',
+                    'MIT License. Source code:\ngithub.com/VampFay/glm-command',
                     style: TextStyle(
                       fontSize: 12,
                       fontFamily: 'monospace',

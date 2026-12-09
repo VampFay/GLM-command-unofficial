@@ -60,7 +60,7 @@ Connectivity check. Send a text message `"ping"` → receive `"pong"`.
 ### 1. Start the API
 
 ```bash
-cd GLM-command-unofficial
+cd glm-command
 pnpm install
 pnpm --filter @glm-command/protocol build   # one-time, or `pnpm build`
 pnpm api:dev                                 # → http://localhost:3000

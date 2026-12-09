@@ -1,6 +1,6 @@
 # Play Store Draft Copy
 
-> **Draft for review. Update contact email + URLs before submitting.**
+> **Draft for review. Verify store metadata and contact links before submitting.**
 
 ## App name
 
@@ -47,8 +47,8 @@ See our privacy policy for details on data handling. The mobile app does not dir
 
 ## Support
 
-- GitHub: https://github.com/VampFay/GLM-command-unofficial
-- Contact: [your-email@example.com]
+- GitHub: https://github.com/VampFay/glm-command
+- Contact: Report bugs via [GitHub Issues](https://github.com/VampFay/glm-command/issues) or security issues privately via [GitHub Security Advisories](https://github.com/VampFay/glm-command/security/advisories/new)
 
 ## Category recommendation
 

@@ -27,8 +27,8 @@
 ### Local Development
 
 ```bash
-git clone https://github.com/VampFay/GLM-command-unofficial.git
-cd GLM-command-unofficial
+git clone https://github.com/VampFay/glm-command.git
+cd glm-command
 pnpm install
 pnpm --filter @glm-command/protocol build
 pnpm --filter @glm-command/instruments build
@@ -78,11 +78,11 @@ See [`docs/BETA_BACKEND_DEPLOYMENT.md`](BETA_BACKEND_DEPLOYMENT.md) for full dep
 
 ## Feedback
 
-- GitHub Issues: https://github.com/VampFay/GLM-command-unofficial/issues
+- GitHub Issues: https://github.com/VampFay/glm-command/issues
 - Use the **Beta Feedback** issue template
 - Do NOT paste API keys, passwords, or secrets in feedback
 - See [`docs/BETA_TESTER_GUIDE.md`](BETA_TESTER_GUIDE.md) for the feedback template
 
 ## Open Source
 
-MIT License. Source: https://github.com/VampFay/GLM-command-unofficial
+MIT License. Source: https://github.com/VampFay/glm-command

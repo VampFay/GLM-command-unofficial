@@ -12,8 +12,8 @@ assignees: VampFay
 
 Instead, describe the general area of concern and contact the maintainer privately:
 
-1. Email: [your-security-email@example.com]
-2. Or DM via GitHub
+1. Submit a private report via [GitHub Security Advisories](https://github.com/VampFay/glm-command/security/advisories/new)
+2. Review [`SECURITY.md`](../../SECURITY.md) for coordinated disclosure details and scope
 
 ## Summary
 

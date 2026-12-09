@@ -1,8 +1,8 @@
 # Beta Handoff — GLM Command v0.1.0-beta.1
 
 **Date**: 2026-07-27
-**Tag**: [`v0.1.0-beta.1`](https://github.com/VampFay/GLM-command-unofficial/releases/tag/v0.1.0-beta.1)
-**Repo**: https://github.com/VampFay/GLM-command-unofficial
+**Tag**: [`v0.1.0-beta.1`](https://github.com/VampFay/glm-command/releases/tag/v0.1.0-beta.1)
+**Repo**: https://github.com/VampFay/glm-command
 **Status**: Closed beta — ready for tester distribution
 
 > **GLM Command is an unofficial client for GLM/Z.ai APIs. It is not affiliated with, endorsed by, or sponsored by Z.ai or Zhipu AI.**
@@ -55,8 +55,8 @@ A dark-themed Material 3 Android app with four tabs:
 ### Option A — Local backend (developer testing)
 
 ```bash
-git clone https://github.com/VampFay/GLM-command-unofficial.git
-cd GLM-command-unofficial
+git clone https://github.com/VampFay/glm-command.git
+cd glm-command
 pnpm install
 pnpm --filter @glm-command/protocol build
 pnpm --filter @glm-command/instruments build
@@ -157,8 +157,8 @@ The APK in this handoff is baked with `http://10.0.2.2:3000` (Android emulator's
 
 ```bash
 # Clone the exact tag
-git clone https://github.com/VampFay/GLM-command-unofficial.git
-cd GLM-command-unofficial
+git clone https://github.com/VampFay/glm-command.git
+cd glm-command
 git checkout v0.1.0-beta.1
 
 # Install Flutter 3.27+ (3.29.0 recommended), Android SDK 34, NDK 25+, JDK 21 (with jlink)
@@ -252,7 +252,7 @@ Before declaring a session "works", verify:
 
 ## 10. How to report bugs
 
-Use GitHub Issues on the repo: https://github.com/VampFay/GLM-command-unofficial/issues
+Use GitHub Issues on the repo: https://github.com/VampFay/glm-command/issues
 
 **Bug report template** (already in `.github/ISSUE_TEMPLATE/`):
 - Device + Android version

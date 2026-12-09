@@ -9,7 +9,7 @@
 
 ## Creating the GitHub Release
 
-1. Go to https://github.com/VampFay/GLM-command-unofficial/releases/new
+1. Go to https://github.com/VampFay/glm-command/releases/new
 2. Select the tag: `v0.1.0-beta.1`
 3. Release title: `GLM Command v0.1.0-beta.1 — Closed Beta`
 4. Description: paste from `docs/RELEASE_NOTES_v0.1.0.md`

@@ -1,6 +1,6 @@
 # Privacy Policy (Draft)
 
-> **This is a draft for review. Replace placeholder contact email before publishing.**
+> **This is a draft for review. Verify deployment-specific operator details before publishing.**
 
 Last updated: 2026-07-07
 
@@ -83,8 +83,8 @@ We may update this privacy policy from time to time. Changes will be posted in t
 
 ## Contact
 
-For privacy questions, contact: **[your-email@example.com]**
+For privacy questions, open an issue on [GitHub Issues](https://github.com/VampFay/glm-command/issues), or for sensitive disclosures use [GitHub Security Advisories](https://github.com/VampFay/glm-command/security/advisories/new).
 
 ## Open source
 
-GLM Command is open source under the MIT License. Source code: https://github.com/VampFay/GLM-command-unofficial
+GLM Command is open source under the MIT License. Source code: https://github.com/VampFay/glm-command

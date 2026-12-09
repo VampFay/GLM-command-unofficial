@@ -8,7 +8,7 @@ version = "0.1.0"
 edition = "2021"
 license = "MIT"
 authors = ["GLM Command Contributors"]
-repository = "https://github.com/VampFay/GLM-command-unofficial"
+repository = "https://github.com/VampFay/glm-command"
 rust-version = "1.80"
 
 [workspace.dependencies]

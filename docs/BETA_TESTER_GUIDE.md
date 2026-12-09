@@ -35,7 +35,7 @@ GLM Command is a mobile command centre for local and GLM/Z.ai-powered AI agent s
 
 ## Setup Flow 2: Developer / Local Tester
 
-1. Clone the repo: `git clone https://github.com/VampFay/GLM-command-unofficial.git`
+1. Clone the repo: `git clone https://github.com/VampFay/glm-command.git`
 2. Install deps: `pnpm install`
 3. Build shared packages: `pnpm --filter @glm-command/protocol build && pnpm --filter @glm-command/instruments build`
 4. Start the API: `pnpm api:dev` (default: http://localhost:3000, memory store)
