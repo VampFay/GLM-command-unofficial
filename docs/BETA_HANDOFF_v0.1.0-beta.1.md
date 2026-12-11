@@ -11,13 +11,13 @@
 
 ## 1. What's in this handoff
 
-| Artifact | Path | Notes |
-|---|---|---|
+| Artifact                       | Path                                           | Notes                               |
+| ------------------------------ | ---------------------------------------------- | ----------------------------------- |
 | Debug APK (tester-installable) | `download/glm-command-v0.1.0-beta.1-debug.apk` | 75 MB, sideloadable on Android 6.0+ |
-| Source code | `v0.1.0-beta.1` tag on GitHub | Reproducible from source |
-| Smoke test results | This document, §5 | All 6 smokes green |
-| Backend setup guide | `docs/BETA_BACKEND_DEPLOYMENT.md` | Fastify + Postgres |
-| Tester guide | `docs/BETA_TESTER_GUIDE.md` | End-user onboarding |
+| Source code                    | `v0.1.0-beta.1` tag on GitHub                  | Reproducible from source            |
+| Smoke test results             | This document, §5                              | All 6 smokes green                  |
+| Backend setup guide            | `docs/BETA_BACKEND_DEPLOYMENT.md`              | Fastify + Postgres                  |
+| Tester guide                   | `docs/BETA_TESTER_GUIDE.md`                    | End-user onboarding                 |
 
 **APK signature**: debug keystore (sufficient for closed-beta sideload). For Play Store distribution, build a release APK with a proper signing keystore per `docs/ANDROID_SIGNING.md`.
 
@@ -35,6 +35,7 @@ A dark-themed Material 3 Android app with four tabs:
 4. **Settings** — about, version, disclaimer, backend config info
 
 **What testers can do:**
+
 - View local agent sessions (started via Bridge on their dev machine)
 - View GLM-5.2 chat sessions (started from the app)
 - Respond to agent decisions (option_selected / rejected / free_text)
@@ -42,6 +43,7 @@ A dark-themed Material 3 Android app with four tabs:
 - Browse session history
 
 **What testers CANNOT do (by design):**
+
 - Trigger arbitrary shell commands from the phone (no remote shell — see `THREAT_MODEL.md`)
 - Access the Z.ai API key (it's server-side only)
 - Sync with Z.ai Web Chat (out of scope — see `ZAI_CAPABILITY_MATRIX.md`)
@@ -83,15 +85,15 @@ The API listens on `http://localhost:3000`. Health check: `curl http://localhost
 
 Follow `docs/BETA_BACKEND_DEPLOYMENT.md`. Required env vars:
 
-| Env var | Required? | Purpose |
-|---|---|---|
-| `PORT` | yes | HTTP port (3000 typical) |
-| `DATABASE_URL` | for Postgres mode | `postgresql://…` — omit for in-memory |
-| `BETA_API_TOKEN` | optional | Shared-secret gate; mobile sends `Authorization: Bearer <token>` |
-| `ZAI_API_KEY` | for GLM chat | Real Z.ai API key. Never sent to mobile. |
-| `ZAI_DEFAULT_MODEL` | optional | Defaults to `glm-4.5` (override if needed) |
-| `NODE_ENV` | optional | `production` recommended |
-| `LOG_LEVEL` | optional | `info` default |
+| Env var             | Required?         | Purpose                                                          |
+| ------------------- | ----------------- | ---------------------------------------------------------------- |
+| `PORT`              | yes               | HTTP port (3000 typical)                                         |
+| `DATABASE_URL`      | for Postgres mode | `postgresql://…` — omit for in-memory                            |
+| `BETA_API_TOKEN`    | optional          | Shared-secret gate; mobile sends `Authorization: Bearer <token>` |
+| `ZAI_API_KEY`       | for GLM chat      | Real Z.ai API key. Never sent to mobile.                         |
+| `ZAI_DEFAULT_MODEL` | optional          | Defaults to `glm-4.5` (override if needed)                       |
+| `NODE_ENV`          | optional          | `production` recommended                                         |
+| `LOG_LEVEL`         | optional          | `info` default                                                   |
 
 **HTTPS required** for release builds. The debug APK allows cleartext to `10.0.2.2` for emulator testing only.
 
@@ -134,16 +136,17 @@ Follow `docs/BETA_BACKEND_DEPLOYMENT.md`. Required env vars:
 
 All 6 smoke tests passed against the built v0.1.0-beta.1.
 
-| # | Test | Result |
-|---|---|---|
-| 1 | Successful local command (`echo setup && sleep 1 && echo done`) | ✅ status=completed, exitCode=0, 8 events in timeline |
-| 2 | Failing local command (`exit 7`) | ✅ status=failed, exitCode=7, failureReason="Command exited with code 7" |
-| 3 | Decision required + response + duplicate rejection | ✅ first response recorded; duplicate rejected with `response_already_recorded`; bridge poll-decisions sees 1 response; no command executed |
-| 4 | BETA_API_TOKEN mode | ✅ correct token → 200; wrong token → 401; no token → 401; token not leaked in error messages |
-| 5 | Z.ai provider (no key) | ✅ returns clean `provider_not_configured` 503 error with helpful message |
-| 6 | Event timeline pagination | ✅ 8 events returned for final-smoke-success in correct sequence order |
+| #   | Test                                                            | Result                                                                                                                                      |
+| --- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Successful local command (`echo setup && sleep 1 && echo done`) | ✅ status=completed, exitCode=0, 8 events in timeline                                                                                       |
+| 2   | Failing local command (`exit 7`)                                | ✅ status=failed, exitCode=7, failureReason="Command exited with code 7"                                                                    |
+| 3   | Decision required + response + duplicate rejection              | ✅ first response recorded; duplicate rejected with `response_already_recorded`; bridge poll-decisions sees 1 response; no command executed |
+| 4   | BETA_API_TOKEN mode                                             | ✅ correct token → 200; wrong token → 401; no token → 401; token not leaked in error messages                                               |
+| 5   | Z.ai provider (no key)                                          | ✅ returns clean `provider_not_configured` 503 error with helpful message                                                                   |
+| 6   | Event timeline pagination                                       | ✅ 8 events returned for final-smoke-success in correct sequence order                                                                      |
 
 **Test counts at this tag:**
+
 - TypeScript: 120 passed, 9 skipped (11 test files)
 - Rust: 41 passed across unit + integration tests
 - Flutter: `flutter analyze` zero issues; no widget tests yet (documented as known limitation)
@@ -176,6 +179,7 @@ flutter build apk --release \
 ```
 
 **⚠️ Do NOT commit:**
+
 - The built APK (unless explicitly intended for GitHub Release attachments)
 - `key.properties` or signing keystore files
 - `.env` files containing real API keys
@@ -187,30 +191,33 @@ The repo's `.gitignore` already excludes these — verify with `./scripts/securi
 ## 7. Required env vars (quick reference)
 
 ### Mobile (compile-time, via `--dart-define`)
-| Var | Required? | Default | Notes |
-|---|---|---|---|
-| `API_BASE_URL` | yes | `http://localhost:3000` | Backend API URL, no trailing slash |
-| `API_TOKEN` | optional | `''` | Sent as `Authorization: Bearer <token>`. Only if backend has `BETA_API_TOKEN` configured. |
+
+| Var            | Required? | Default                 | Notes                                                                                     |
+| -------------- | --------- | ----------------------- | ----------------------------------------------------------------------------------------- |
+| `API_BASE_URL` | yes       | `http://localhost:3000` | Backend API URL, no trailing slash                                                        |
+| `API_TOKEN`    | optional  | `''`                    | Sent as `Authorization: Bearer <token>`. Only if backend has `BETA_API_TOKEN` configured. |
 
 ### API server (runtime)
-| Var | Required? | Default | Notes |
-|---|---|---|---|
-| `PORT` | yes | `3000` | HTTP port |
-| `DATABASE_URL` | optional | (none, uses in-memory) | Postgres URL for durable mode |
-| `BETA_API_TOKEN` | optional | (none) | Shared-secret gate |
-| `ZAI_API_KEY` | optional | (none) | Required for GLM-5.2 chat |
-| `ZAI_DEFAULT_MODEL` | optional | `glm-4.5` | Override if needed |
-| `NODE_ENV` | optional | `development` | Use `production` for real backend |
-| `LOG_LEVEL` | optional | `info` | `debug` for verbose |
+
+| Var                 | Required? | Default                | Notes                             |
+| ------------------- | --------- | ---------------------- | --------------------------------- |
+| `PORT`              | yes       | `3000`                 | HTTP port                         |
+| `DATABASE_URL`      | optional  | (none, uses in-memory) | Postgres URL for durable mode     |
+| `BETA_API_TOKEN`    | optional  | (none)                 | Shared-secret gate                |
+| `ZAI_API_KEY`       | optional  | (none)                 | Required for GLM-5.2 chat         |
+| `ZAI_DEFAULT_MODEL` | optional  | `glm-4.5`              | Override if needed                |
+| `NODE_ENV`          | optional  | `development`          | Use `production` for real backend |
+| `LOG_LEVEL`         | optional  | `info`                 | `debug` for verbose               |
 
 ### Bridge (runtime, via CLI flags or env)
-| Var | Required? | Default | Notes |
-|---|---|---|---|
-| `--api-url` | yes | (none) | API base URL |
-| `--bridge-id` | yes | (none) | Unique Bridge identifier |
-| `--session-id` | for `run` | (none) | Session identifier |
-| `--api-token` | optional | (none) | Required if backend has `BETA_API_TOKEN` |
-| `GLM_COMMAND_API_TOKEN` | optional env | (none) | Alternative to `--api-token` flag |
+
+| Var                     | Required?    | Default | Notes                                    |
+| ----------------------- | ------------ | ------- | ---------------------------------------- |
+| `--api-url`             | yes          | (none)  | API base URL                             |
+| `--bridge-id`           | yes          | (none)  | Unique Bridge identifier                 |
+| `--session-id`          | for `run`    | (none)  | Session identifier                       |
+| `--api-token`           | optional     | (none)  | Required if backend has `BETA_API_TOKEN` |
+| `GLM_COMMAND_API_TOKEN` | optional env | (none)  | Alternative to `--api-token` flag        |
 
 ---
 
@@ -255,6 +262,7 @@ Before declaring a session "works", verify:
 Use GitHub Issues on the repo: https://github.com/VampFay/glm-command/issues
 
 **Bug report template** (already in `.github/ISSUE_TEMPLATE/`):
+
 - Device + Android version
 - App version (from Settings tab)
 - Backend URL (or "local" if self-hosted)
